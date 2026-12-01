@@ -20,7 +20,12 @@ app.use(express.static(path.join(__dirname, 'public')));
 const port = process.env.PORT || 3000;
 
 if (!process.env.SESSION_SECRET) {
-    throw new Error('SESSION_SECRET is missing');
+    if (process.env.NODE_ENV === 'production') {
+        throw new Error('SESSION_SECRET is missing');
+    }
+
+    process.env.SESSION_SECRET =
+        require('crypto').randomBytes(32).toString('hex');
 }
 
 if (process.env.NODE_ENV === 'production') {
