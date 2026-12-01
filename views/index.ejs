@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Workshops</title>
+</head>
+
+<body>
+    <p>Welcome to our Workshop.</p>
+
+    <div class="top-right">
+        <% if (loggedIn == true) { %>
+            <form action="/logout" method="POST">
+                <button type="submit">Log out</button>
+            </form>
+            <div>
+                <p>Saved Workshops:</p>
+            </div>
+            <% if (workshops && workshops.length > 0) { %>
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Facilitator</th>
+                        <th>Location</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+                    <% workshops.forEach(workshop => { %>
+                    <tr id="display-<%= workshop.workshop_id %>">
+                        <td><%= workshop.title %></td>
+                        <td><%= workshop.facilitator %></td>
+                        <td><%= workshop.location %></td>
+                        <td><%= workshop.description %></td>
+                        <td>
+                            <a href="/edit?id=<%= workshop.workshop_id %>">Edit</a>
+                            <a href="/remove-workshop?id=<%= workshop.workshop_id %>" class="remove-btn" onclick="return confirm('Delete this workshop?');">Remove</a>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </table>
+            <% } else { %>
+                <p>No workshops yet.</p>
+            <% } %>
+            <a href="/add">Add New Workshop.</a>
+        <% } else { %>
+            <form action="/login" method="POST">
+            <input type="text" name="user_name" id="user_name" placeholder="username">
+            <input type="password" name="user_password" id="user_password" placeholder="password">
+            <button type="submit">Log In</button>
+        </form>
+        <% } %>
+    </div>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Add Workshop</title>
+</head>
+
+<body>
+    <p>Add a new Workshop</p>
+    <form action="/add-workshop" method="POST">
+    <input type="hidden" name="workshop_id"/>
+    <input type="text" name="title" required placeholder="title"/>
+    <input type="text" name="facilitator" required placeholder="facilitator"/>
+    <input type="text" name="location" required placeholder="location"/>
+    <input type="text" name="description"required placeholder="description"/>
+    <button type="submit">Save</button>
+    </form>
+</body>
+</html>
