@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 let express = require('express');
 let path = require('path');
 const Knex = require('knex');
@@ -17,10 +19,24 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const port = process.env.PORT || 3000;
 
+if (!process.env.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET is missing');
+}
+
+if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+}
+
 app.use(session({
-    secret: 'mysecret',
+    secret: process.env.SESSION_SECRET,
     resave: false,
-    saveUninitialized: false
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 8 * 60 * 60 * 1000
+    }
 }));
 
 const knex = require('knex')({
@@ -45,7 +61,9 @@ function requireLogin(req, res, next){
 app.use('/', require('./routes/public'));
 // Connects the public website router to our Express server.
 
-app.use('/admin', require('./routes/admin'));
+app.use('/', require('./routes/auth'));
+
+app.use('/admin', require('./middleware/auth').requireLogin, require('./routes/admin'));
 // Connects the admin portal router to our Express server.
 
 app.post('/login', (req, res) => {
