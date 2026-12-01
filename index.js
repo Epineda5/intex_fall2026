@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 let express = require('express');
 let path = require('path');
 const Knex = require('knex');
@@ -17,10 +19,29 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const port = process.env.PORT || 3000;
 
+if (!process.env.SESSION_SECRET) {
+    if (process.env.NODE_ENV === 'production') {
+        throw new Error('SESSION_SECRET is missing');
+    }
+
+    process.env.SESSION_SECRET =
+        require('crypto').randomBytes(32).toString('hex');
+}
+
+if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+}
+
 app.use(session({
-    secret: 'mysecret',
+    secret: process.env.SESSION_SECRET,
     resave: false,
-    saveUninitialized: false
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 8 * 60 * 60 * 1000
+    }
 }));
 
 const knex = require('knex')({
@@ -45,7 +66,9 @@ function requireLogin(req, res, next){
 app.use('/', require('./routes/public'));
 // Connects the public website router to our Express server.
 
-app.use('/admin', require('./routes/admin'));
+app.use('/', require('./routes/auth'));
+
+app.use('/admin', require('./middleware/auth').requireLogin, require('./routes/admin'));
 // Connects the admin portal router to our Express server.
 
 app.post('/login', (req, res) => {
@@ -131,6 +154,10 @@ app.get('/remove-workshop', async (req, res) => {
   }
 });
 
-app.listen(port, () => {
+const host = process.env.NODE_ENV === 'development'
+    ? '127.0.0.1'
+    : '0.0.0.0';
+
+app.listen(port, host, () => {
     console.log(`Server is running at http://localhost:${port}`);
 });
