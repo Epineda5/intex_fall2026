@@ -45,6 +45,9 @@ function requireLogin(req, res, next){
 app.use('/', require('./routes/public'));
 // Connects the public website router to our Express server.
 
+app.use('/admin', require('./routes/admin'));
+// Connects the admin portal router to our Express server.
+
 app.post('/login', (req, res) => {
     knex.select('user_id').from('users')
     .where({ 'user_name': req.body.user_name })
