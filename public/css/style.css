@@ -1,16 +1,17 @@
-
 :root {
-    --primary-blue: #007C83;
-    --deep-navy: #183E42;
-    --island-green: #457C65;
-    --golden-yellow: #E8B85D;
-    --warm-cream: #F7FAF9;
-    --soft-background: #E4F3F1;
+    --primary-blue: #293F59;
+    --deep-navy: #192C40;
+    --island-green: #627D70;
+    --golden-yellow: #DDB65B;
+    --warm-cream: #FAF9F5;
+    --soft-background: #E8EDF2;
     --white: #FFFFFF;
     --text-dark: #283632;
+    --gold-hover: #C9A34F;
+    --border-color: #DDE3E9;
+    --footer-text: #D5DEE8;
 }
-/* Stores our shared Coastal Teal brand colors. */
-
+/* Stores our shared Midnight and Gold brand colors. */
 * {
     box-sizing: border-box;
 }
