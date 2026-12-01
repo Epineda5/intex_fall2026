@@ -11,26 +11,26 @@ router.get('/staff-login', (req, res) => {
 router.post('/staff-login', (req, res, next) => {
     const { email, password } = req.body;
 
-    const devLoginEnabled =
-        process.env.NODE_ENV === 'development' &&
-        process.env.DEV_ADMIN_ENABLED === 'true' &&
+    const isLocal =
         ['127.0.0.1', '::1', '::ffff:127.0.0.1']
             .includes(req.socket.remoteAddress) &&
         !req.headers['x-forwarded-for'];
 
+    const demoEnabled =
+        process.env.NODE_ENV === 'development' &&
+        isLocal;
+
     if (
-        devLoginEnabled &&
-        process.env.DEV_ADMIN_EMAIL &&
-        process.env.DEV_ADMIN_PASSWORD &&
-        email === process.env.DEV_ADMIN_EMAIL &&
-        password === process.env.DEV_ADMIN_PASSWORD
+        demoEnabled &&
+        email === 'admin@example.com' &&
+        password === 'AdminTest123!'
     ) {
         return req.session.regenerate(err => {
             if (err) return next(err);
 
             req.session.user = {
                 id: -1,
-                first_name: 'Test',
+                first_name: 'Demo',
                 last_name: 'Admin',
                 email: email,
                 role: 'admin'

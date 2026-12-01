@@ -154,6 +154,10 @@ app.get('/remove-workshop', async (req, res) => {
   }
 });
 
-app.listen(port, () => {
+const host = process.env.NODE_ENV === 'development'
+    ? '127.0.0.1'
+    : '0.0.0.0';
+
+app.listen(port, host, () => {
     console.log(`Server is running at http://localhost:${port}`);
 });
