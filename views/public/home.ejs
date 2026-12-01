@@ -13,154 +13,91 @@
     <title>Solomon Rise & Care Association</title>
 
     <link rel="stylesheet" href="/css/style.css">
-    <!-- Connects our shared CSS file. -->
+    <!-- Connects our shared stylesheet. -->
 
 </head>
 
 <body>
 
     <%- include('../partials/header') %>
-    <!-- Loads our reusable header. -->
+    <!-- Loads our reusable navigation bar. -->
 
     <main>
 
-        <!-- =========================
-             Hero Section
-             ========================= -->
+        <!-- =================================
+             1. HERO SECTION
+             ================================= -->
 
-        <section class="hero">
+        <section class="wrap hero">
 
-            <div class="container hero-container">
+            <div>
 
-                <div class="hero-content">
-
-                    <p class="section-label">
-                        Rooted in the Solomon Islands
-                    </p>
-
-                    <h1>
-                        Stronger communities.
-                        Brighter futures.
-                    </h1>
-
-                    <div class="gold-line"></div>
-                    <!-- Adds a small yellow decorative line. -->
-
-                    <p class="hero-description">
-                        Together with local communities,
-                        we create lasting opportunities
-                        through education, clean water
-                        and employment.
-                    </p>
-
-                    <div class="hero-buttons">
-
-                        <a href="#our-work"
-                           class="btn btn-primary">
-                            Explore Our Work
-                        </a>
-
-                        <a href="/about"
-                           class="btn btn-outline">
-                            Our Story
-                        </a>
-
-                    </div>
-
+                <div class="label">
+                    Solomon Islands / Community-led opportunity
                 </div>
 
-                <div class="hero-image">
+                <h1>
+                    A stronger future starts here.
+                </h1>
 
-                    <img src="/images/hero.jpg"
-                         alt="Coastal landscape in the Solomon Islands">
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =========================
-             Impact Section
-             ========================= -->
-
-        <section class="impact-section" id="our-impact">
-
-            <div class="container">
-
-                <h2>Making a lasting difference</h2>
-
-                <div class="impact-grid">
-
-                    <div class="impact-item">
-                        <h3>977</h3>
-                        <div class="gold-line"></div>
-                        <p>Children supported</p>
-                    </div>
-
-                    <div class="impact-item">
-                        <h3>105</h3>
-                        <div class="gold-line"></div>
-                        <p>WASH stations built</p>
-                    </div>
-
-                    <div class="impact-item">
-                        <h3>110</h3>
-                        <div class="gold-line"></div>
-                        <p>Local employees</p>
-                    </div>
-
-                </div>
-
-                <p class="impact-note">
-                    Historical impact figures — November 2026
+                <p>
+                    We work alongside communities to expand
+                    access to education, essential needs
+                    and meaningful employment.
                 </p>
 
+                <a href="/our-work" class="primary button">
+                    Explore our work →
+                </a>
+
             </div>
+
+            <img src="/images/client-01.jpg"
+                 alt="Community in the Solomon Islands">
 
         </section>
 
 
-        <!-- =========================
-             Our Work Section
-             ========================= -->
+        <!-- =================================
+             2. THREE PILLARS
+             ================================= -->
 
-        <section class="work-section" id="our-work">
+        <section class="white">
 
-            <div class="container">
+            <div class="wrap">
 
-                <div class="section-heading">
-
-                    <p class="section-label">What We Do</p>
-
-                    <h2>
-                        Creating opportunities for everyone
-                    </h2>
-
+                <div class="label">
+                    Three pillars
                 </div>
 
-                <div class="work-grid">
+                <h2>
+                    Three ways to build opportunity.
+                </h2>
 
-                    <!-- Education Card -->
+                <div class="grid">
 
-                    <article class="work-card">
+                    <!-- Education -->
 
-                        <img src="/images/education.jpg"
-                             alt="Education in the Solomon Islands"
-                             loading="lazy">
+                    <article class="card">
 
-                        <div class="card-content">
+                        <img src="/images/client-02.jpg"
+                             alt="Education">
+
+                        <div class="pad">
+
+                            <div class="label">
+                                01 / Our work
+                            </div>
 
                             <h3>Education</h3>
 
                             <p>
-                                Helping children build
-                                a brighter future.
+                                Help children access education
+                                and learning opportunities.
                             </p>
 
-                            <a href="/about#education">
-                                Learn more &rarr;
+                            <a href="/education" class="button">
+                                Explore program ↗
                             </a>
 
                         </div>
@@ -168,25 +105,28 @@
                     </article>
 
 
-                    <!-- Water and Shelter Card -->
+                    <!-- Clean Water and Shelter -->
 
-                    <article class="work-card">
+                    <article class="card">
 
-                        <img src="/images/water.jpg"
-                             alt="Community clean water program"
-                             loading="lazy">
+                        <img src="/images/client-03.jpg"
+                             alt="Clean Water and Shelter">
 
-                        <div class="card-content">
+                        <div class="pad">
 
-                            <h3>Water & Shelter</h3>
+                            <div class="label">
+                                02 / Our work
+                            </div>
+
+                            <h3>Clean Water & Shelter</h3>
 
                             <p>
-                                Supporting healthier
-                                and safer communities.
+                                Support clean water, sanitation
+                                and safer homes.
                             </p>
 
-                            <a href="/about#water">
-                                Learn more &rarr;
+                            <a href="/water-shelter" class="button">
+                                Explore program ↗
                             </a>
 
                         </div>
@@ -194,25 +134,28 @@
                     </article>
 
 
-                    <!-- Job Creation Card -->
+                    <!-- Job Creation -->
 
-                    <article class="work-card">
+                    <article class="card">
 
-                        <img src="/images/jobs.jpg"
-                             alt="Local employment program"
-                             loading="lazy">
+                        <img src="/images/client-04.jpg"
+                             alt="Job Creation">
 
-                        <div class="card-content">
+                        <div class="pad">
+
+                            <div class="label">
+                                03 / Our work
+                            </div>
 
                             <h3>Job Creation</h3>
 
                             <p>
-                                Creating sustainable
-                                economic opportunities.
+                                Build skills and pathways
+                                to sustainable employment.
                             </p>
 
-                            <a href="/about#jobs">
-                                Learn more &rarr;
+                            <a href="/job-creation" class="button">
+                                Explore program ↗
                             </a>
 
                         </div>
@@ -226,73 +169,127 @@
         </section>
 
 
-        <!-- =========================
-             Get Involved Section
-             ========================= -->
+        <!-- =================================
+             3. IMPACT STATISTICS
+             ================================= -->
 
-        <section class="involved-section" id="get-involved">
+        <section class="numbers">
 
-            <div class="container">
+            <div class="wrap">
 
-                <div class="section-heading">
+                <div class="label">
+                    Impact / Historical kickoff figures
+                </div>
 
-                    <h2>Be part of something meaningful.</h2>
+                <h2>
+                    The work, in numbers.
+                </h2>
+
+                <div class="grid">
+
+                    <div>
+
+                        <strong>977</strong>
+
+                        <small>Children supported</small>
+
+                    </div>
+
+                    <div>
+
+                        <strong>105</strong>
+
+                        <small>WASH stations</small>
+
+                    </div>
+
+                    <div>
+
+                        <strong>110</strong>
+
+                        <small>Local employees</small>
+
+                    </div>
+
+                </div>
+
+                <br>
+
+                <a href="/impact-map" class="button">
+                    Explore impact ↗
+                </a>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             4. COMMUNITY STORY - HOUSING
+             ================================= -->
+
+        <section class="wrap story">
+
+            <img src="/images/client-06.jpg"
+                 alt="Home repair in the Solomon Islands">
+
+            <div>
+
+                <div class="label">
+                    Essential needs
+                </div>
+
+                <h2>
+                    A safer place to call home.
+                </h2>
+
+                <p>
+                    Supporting families with practical
+                    improvements to their homes
+                    and communities.
+                </p>
+
+                <a href="/water-shelter" class="button">
+                    Explore water and shelter ↗
+                </a>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             5. COMMUNITY STORY - EMPLOYMENT
+             ================================= -->
+
+        <section class="white">
+
+            <div class="wrap story">
+
+                <div>
+
+                    <div class="label">
+                        Livelihoods
+                    </div>
+
+                    <h2>
+                        A job first. Then a business.
+                    </h2>
 
                     <p>
-                        Help us create lasting change
-                        in the Solomon Islands.
+                        Local employment helps people
+                        build experience before starting
+                        a business of their own.
                     </p>
 
-                </div>
-
-                <div class="involved-grid">
-
-                    <a href="/donors" class="involved-card">
-
-                        <span class="partner-icon"
-                              aria-hidden="true">
-                            &#9825;
-                        </span>
-
-                        <h3>Donors</h3>
-
-                        <p>Get involved &rarr;</p>
-
-                    </a>
-
-                    <a href="/universities" class="involved-card">
-
-                        <span class="partner-icon"
-                              aria-hidden="true">
-                            &#127891;
-                        </span>
-
-                        <h3>Universities</h3>
-
-                        <p>Get involved &rarr;</p>
-
-                    </a>
-
-                    <a href="/businesses" class="involved-card">
-
-                        <span class="partner-icon"
-                              aria-hidden="true">
-                            &#9638;
-                        </span>
-
-                        <h3>Businesses</h3>
-
-                        <p>Get involved &rarr;</p>
-
+                    <a href="/businesses" class="button">
+                        Our Businesses ↗
                     </a>
 
                 </div>
 
-                <a href="/about#contact"
-                   class="btn btn-gold">
-                    Partner With Us
-                </a>
-                <!-- Uses our golden yellow button style. -->
+                <img src="/images/client-04.jpg"
+                     alt="Local business training">
 
             </div>
 

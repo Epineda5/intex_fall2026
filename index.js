@@ -96,68 +96,6 @@ app.post('/logout', (req, res, next) => {
     });
 });
 
-app.get('/users', requireLogin, (req, res) => {
-    knex.select('*').from('users').then(users=> {
-        res.render('users', { users: users });
-    }).catch(err=> {
-        console.error(err);
-        res.redirect('/');
-    });
-});
-
-app.get('/add', (req, res) => {
-    res.render('add');
-});
-
-app.get('/about', (req, res) => {
-    res.render('public/about');
-});
-
-app.post('/add-workshop', async (req, res) => {
-  try {
-    const { workshop_id, title, facilitator, location, description } = req.body;
-    if (workshop_id) {
-      await knex('workshops').where('workshop_id', workshop_id).update({ title, facilitator, location, description });
-    } else {
-      await knex('workshops').insert({ title, facilitator, location, description });
-    }
-    res.redirect('/');
-  } catch (err) {
-    console.error('Error adding/updating workshop:', err);
-    res.status(500).send('Error adding/updating workshop');
-  }
-});
-
-app.get('/edit', async (req, res) => {
-  const workshopId = Number(req.query.id);
-
-  try {
-    const workshop = await knex('workshops')
-      .where('workshop_id', workshopId)
-      .first();
-
-    if (!workshop) {
-      return res.status(404).send('Workshop not found');
-    }
-
-    res.render('edit', { workshop });
-  } catch (err) {
-    console.error('Error loading workshop:', err);
-    res.status(500).send('Error loading workshop');
-  }
-});
-
-app.get('/remove-workshop', async (req, res) => {
-  try {
-    const workshop_id = Number(req.query.id);
-    await knex('workshops').where('workshop_id', workshop_id).del();
-    res.redirect('/');
-  } catch (err) {
-    console.error('Error removing workshop:', err);
-    res.status(500).send('Error removing workshop');
-  }
-});
-
 const host = process.env.NODE_ENV === 'development'
     ? '127.0.0.1'
     : '0.0.0.0';

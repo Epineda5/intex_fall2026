@@ -9,5 +9,31 @@ router.get('/', (req, res) => {
 });
 // Displays our charity homepage.
 
+router.get('/our-work', (req, res) => {
+    res.render('public/ourwork');
+});
+// Displays the outwork.ejs page.
+
+router.get('/education', (req, res) => {
+    res.render('public/education');
+});
+// Displays the education.ejs page.
+
+router.get('/water-shelter', (req, res) => {
+    res.render('public/water-shelter');
+});
+// Displays the water-shelter.ejs page.
+
+router.get('/job-creation', (req, res) => {
+    res.render('public/job-creation');
+});
+// Displays the job-creation.ejs page.
+
+router.get('/about', (req, res) => {
+    res.render('public/about');
+});
+// Displays the About Us page.
+
+
 module.exports = router;
 // Allows index.js to use this router.
