@@ -1,0 +1,65 @@
+<aside class="admin-sidebar">
+    <div class="admin-brand">
+        <h2>SRCA</h2>
+        <p>Administration Portal</p>
+    </div>
+
+    <nav class="admin-nav">
+        <p class="nav-heading">OVERVIEW</p>
+
+        <a href="/admin"
+            class="<%= activePage === 'dashboard' ? 'active' : '' %>">
+            Dashboard
+        </a>
+
+        <p class="nav-heading">MANAGEMENT</p>
+
+        <a href="/admin/crm"
+            class="<%= activePage === 'crm' ? 'active' : '' %>">
+            Contacts & Inquiries
+        </a>
+
+        <a href="/admin/field-reviews"
+            class="<%= activePage === 'field-reviews' ? 'active' : '' %>">
+            Field Entry Reviews
+        </a>
+
+        <a href="/admin/content"
+            class="<%= activePage === 'content' ? 'active' : '' %>">
+            Website Management
+        </a>
+
+        <a href="/admin/university"
+            class="<%= activePage === 'university' ? 'active' : '' %>">
+            University Projects
+        </a>
+
+        <a href="/admin/stories"
+            class="<%= activePage === 'stories' ? 'active' : '' %>">
+            Stories & Consent
+        </a>
+
+        <a href="/admin/ai-assistant"
+            class="<%= activePage === 'ai-assistant' ? 'active' : '' %>">
+            AI Assistant
+        </a>
+
+        <p class="nav-heading">ADMINISTRATION</p>
+
+        <a href="/admin/staff"
+            class="<%= activePage === 'staff' ? 'active' : '' %>">
+            Staff & Permissions
+        </a>
+
+        <a href="/admin/audit-log"
+            class="<%= activePage === 'audit-log' ? 'active' : '' %>">
+            Audit Log
+        </a>
+
+        <a href="/">View Public Website</a>
+
+        <form action="/logout" method="POST">
+            <button type="submit">Sign Out</button>
+        </form>
+    </nav>
+</aside>
