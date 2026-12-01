@@ -109,6 +109,10 @@ app.get('/add', (req, res) => {
     res.render('add');
 });
 
+app.get('/about', (req, res) => {
+    res.render('public/about');
+});
+
 app.post('/add-workshop', async (req, res) => {
   try {
     const { workshop_id, title, facilitator, location, description } = req.body;
