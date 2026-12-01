@@ -12,6 +12,9 @@ app.use(bodyParser.json());
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+app.use(express.static(path.join(__dirname, 'public')));
+// Allows the browser to access our CSS, images and JavaScript files.
+
 const port = process.env.PORT || 3000;
 
 app.use(session({
@@ -39,15 +42,8 @@ function requireLogin(req, res, next){
     }
 }
 
-app.get('/', async (req, res) => {
-    try{
-        const workshops = await knex('workshops').select('workshop_id', 'title', 'facilitator', 'location', 'description');
-        res.render('index', { loggedIn: req.session.loggedIn, workshops: workshops });
-    } catch (err){
-        console.error('Error loading main page', err);
-        res.status(400).send('Critical failiure with pulling database entries for homepage.');
-    }
-});
+app.use('/', require('./routes/public'));
+// Connects the public website router to our Express server.
 
 app.post('/login', (req, res) => {
     knex.select('user_id').from('users')

@@ -1,0 +1,522 @@
+
+:root {
+    --primary-blue: #007C83;
+    --deep-navy: #183E42;
+    --island-green: #457C65;
+    --golden-yellow: #E8B85D;
+    --warm-cream: #F7FAF9;
+    --soft-background: #E4F3F1;
+    --white: #FFFFFF;
+    --text-dark: #283632;
+}
+/* Stores our shared Coastal Teal brand colors. */
+
+* {
+    box-sizing: border-box;
+}
+/* Includes padding and borders in element sizes. */
+
+html {
+    scroll-behavior: smooth;
+}
+/* Smoothly scrolls between homepage sections. */
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    color: var(--text-dark);
+    background-color: var(--white);
+    line-height: 1.6;
+}
+/* Sets the default website appearance. */
+
+h1, h2, h3, p {
+    margin-top: 0;
+}
+/* Removes unnecessary default spacing. */
+
+h1, h2, h3 {
+    color: var(--deep-navy);
+}
+
+a {
+    text-decoration: none;
+    color: var(--primary-blue);
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+/* Prevents images from overflowing. */
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+/* Keeps content centered on larger screens. */
+
+.section-heading {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.section-heading h2 {
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.section-label {
+    color: var(--primary-blue);
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+}
+/* Creates our small section labels. */
+
+.gold-line {
+    width: 45px;
+    height: 4px;
+    background-color: var(--golden-yellow);
+    margin-bottom: 20px;
+}
+/* Creates the yellow decorative line. */
+
+/* =========================
+   Buttons
+   ========================= */
+
+   .btn {
+    display: inline-block;
+    padding: 12px 22px;
+    border-radius: 5px;
+    font-size: 15px;
+    font-weight: bold;
+    text-align: center;
+    border: 1px solid transparent;
+    transition: background-color 0.2s;
+}
+/* Shared styling for all buttons. */
+
+.btn-primary {
+    background-color: var(--primary-blue);
+    color: var(--white);
+}
+/* Creates the teal buttons. */
+
+.btn-primary:hover {
+    background-color: var(--deep-navy);
+}
+
+.btn-outline {
+    background-color: transparent;
+    border-color: var(--primary-blue);
+    color: var(--primary-blue);
+}
+/* Creates the outlined Our Story button. */
+
+.btn-outline:hover {
+    background-color: var(--soft-background);
+}
+
+.btn-gold {
+    background-color: var(--golden-yellow);
+    color: var(--deep-navy);
+}
+/* Creates the yellow Partner With Us button. */
+
+.btn-gold:hover {
+    background-color: #D5A449;
+}
+
+
+/* =========================
+   Header
+   ========================= */
+
+   .site-header {
+    background-color: var(--white);
+    border-bottom: 1px solid #E5E5E5;
+}
+
+.header-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+/* Arranges the logo, navigation and button in a row. */
+
+.logo img {
+    width: 100px;
+    height: auto;
+}
+
+.main-nav {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    margin-left: auto;
+}
+/* Moves the navigation toward the right side. */
+
+.main-nav a {
+    color: var(--deep-navy);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.main-nav a:hover {
+    color: var(--primary-blue);
+}
+
+
+/* =========================
+   Hero Section
+   ========================= */
+
+   .hero {
+    background-color: var(--warm-cream);
+    padding: 50px 0;
+}
+
+.hero-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 50px;
+}
+/* Creates two equal columns for text and image. */
+
+.hero-content h1 {
+    font-size: 52px;
+    line-height: 1.15;
+    margin-bottom: 20px;
+}
+
+.hero-description {
+    font-size: 18px;
+    margin-bottom: 25px;
+    max-width: 480px;
+}
+
+.hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.hero-image img {
+    width: 100%;
+    height: 500px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+/* Fills the image area without stretching the photo. */
+
+
+/* =========================
+   Impact Section
+   ========================= */
+
+   .impact-section {
+    background-color: var(--primary-blue);
+    color: var(--white);
+    padding: 45px 0;
+    text-align: center;
+}
+
+.impact-section h2 {
+    color: var(--white);
+    font-size: 30px;
+    margin-bottom: 30px;
+}
+
+.impact-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 30px;
+}
+/* Creates three equal columns for statistics. */
+
+.impact-item h3 {
+    font-size: 44px;
+    color: var(--white);
+    margin-bottom: 5px;
+}
+
+.impact-item .gold-line {
+    width: 30px;
+    margin: 0 auto 12px;
+}
+/* Centers the yellow line below each number. */
+
+.impact-item p {
+    margin-bottom: 0;
+}
+
+.impact-note {
+    font-size: 12px;
+    margin: 25px 0 0;
+}
+
+
+
+/* =========================
+   Our Work Section
+   ========================= */
+
+   .work-section {
+    padding: 65px 0;
+    background-color: var(--white);
+}
+
+.work-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+/* Arranges the three program cards side by side. */
+
+.work-card {
+    border: 1px solid #E0E5E3;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: var(--white);
+    transition: box-shadow 0.2s;
+}
+
+.work-card:hover {
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+/* Adds a subtle shadow when hovering over a card. */
+
+.work-card img {
+    width: 100%;
+    height: 230px;
+    object-fit: cover;
+}
+/* Keeps all card images the same size. */
+
+.card-content {
+    padding: 22px;
+}
+
+.card-content h3 {
+    font-size: 22px;
+    margin-bottom: 10px;
+}
+
+.card-content p {
+    font-size: 15px;
+    margin-bottom: 15px;
+}
+
+.card-content a {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.card-content a:hover {
+    text-decoration: underline;
+}
+
+
+
+/* =========================
+   Get Involved Section
+   ========================= */
+
+   .involved-section {
+    background-color: var(--soft-background);
+    padding: 60px 0;
+    text-align: center;
+}
+
+.involved-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 30px;
+}
+
+.involved-card {
+    display: block;
+    background-color: var(--white);
+    padding: 28px 20px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+}
+/* Makes the entire partnership card clickable. */
+
+.involved-card:hover {
+    border-color: var(--primary-blue);
+}
+
+.partner-icon {
+    display: block;
+    color: var(--primary-blue);
+    font-size: 36px;
+    margin-bottom: 10px;
+}
+
+.involved-card h3 {
+    font-size: 20px;
+    margin-bottom: 5px;
+}
+
+.involved-card p {
+    font-size: 14px;
+    margin-bottom: 0;
+}
+
+
+
+/* =========================
+   Footer
+   ========================= */
+
+   .site-footer {
+    background-color: var(--deep-navy);
+    color: var(--white);
+    padding: 45px 0 20px;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 40px;
+}
+/* Makes the organization column wider. */
+
+.footer-column h3 {
+    color: var(--white);
+    font-size: 18px;
+    margin-bottom: 15px;
+}
+
+.footer-column p {
+    font-size: 14px;
+    color: #D8E6E5;
+}
+
+.footer-column a {
+    display: block;
+    color: #D8E6E5;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.footer-column a:hover {
+    color: var(--golden-yellow);
+}
+
+.footer-bottom {
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    margin-top: 30px;
+    padding-top: 20px;
+}
+
+.footer-bottom p {
+    font-size: 13px;
+    margin-bottom: 0;
+}
+
+
+
+/* =========================
+   Mobile Responsive Design
+   ========================= */
+
+   @media (max-width: 900px) {
+
+    .header-container {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .main-nav {
+        margin-left: 0;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 18px;
+    }
+
+    .hero-container {
+        gap: 25px;
+    }
+
+    .hero-content h1 {
+        font-size: 38px;
+    }
+
+    .hero-image img {
+        height: 400px;
+    }
+
+    .work-card img {
+        height: 180px;
+    }
+
+}
+/* Adjusts the layout for tablets and smaller laptops. */
+
+
+@media (max-width: 600px) {
+
+    .container {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .hero-container,
+    .work-grid,
+    .involved-grid,
+    .footer-grid {
+        grid-template-columns: 1fr;
+    }
+    /* Changes multiple columns into one column. */
+
+    .hero {
+        padding: 30px 0;
+    }
+
+    .hero-content h1 {
+        font-size: 34px;
+    }
+
+    .hero-image img {
+        height: 280px;
+    }
+
+    .impact-grid {
+        gap: 10px;
+    }
+
+    .impact-item h3 {
+        font-size: 30px;
+    }
+
+    .impact-item p {
+        font-size: 12px;
+    }
+
+    .section-heading h2 {
+        font-size: 26px;
+    }
+
+    .work-card img {
+        height: 220px;
+    }
+
+    .footer-grid {
+        gap: 20px;
+    }
+
+}
+/* Makes our website easier to use on mobile devices. */
