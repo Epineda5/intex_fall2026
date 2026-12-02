@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Impact Map | Solomon Rise & Care</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <!-- Loads the map styling. -->
+
+</head>
+
+<body>
+
+    <%- include('../partials/header') %>
+
+    <main>
+
+        <!-- 1. PAGE INTRODUCTION -->
+
+        <section class="wrap">
+
+            <div class="label">
+                Our impact / Solomon Islands
+            </div>
+
+            <h1>See where change happens.</h1>
+
+            <p>
+                Explore how Solomon Rise & Care supports
+                communities through education, basic human
+                needs, and job creation.
+            </p>
+
+        </section>
+
+
+        <!-- 2. IMPACT STATISTICS -->
+
+        <section class="numbers">
+
+            <div class="wrap grid">
+
+                <div>
+                    <strong>977</strong>
+                    <p>Children supported</p>
+                </div>
+
+                <div>
+                    <strong>105</strong>
+                    <p>WASH stations</p>
+                </div>
+
+                <div>
+                    <strong>110</strong>
+                    <p>Local employees</p>
+                </div>
+
+                <small>
+                    Historical figures from the organization's
+                    kickoff presentation.
+                </small>
+
+            </div>
+
+        </section>
+
+
+        <!-- 3. INTERACTIVE MAP -->
+
+        <section class="white">
+
+            <div class="wrap">
+
+                <div class="label">
+                    Explore our projects
+                </div>
+
+                <h2>
+                    Our work across the Solomon Islands.
+                </h2>
+
+                <p>
+                    Select a program and click a map marker
+                    to learn more.
+                </p>
+
+                <div class="toolbar">
+
+                    <label for="programFilter">
+                        Filter by program:
+                    </label>
+
+                    <select id="programFilter">
+
+                        <option value="all">
+                            All programs
+                        </option>
+
+                        <option value="education">
+                            Education
+                        </option>
+
+                        <option value="water-shelter">
+                            Clean Water & Shelter
+                        </option>
+
+                        <option value="job-creation">
+                            Job Creation
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <br>
+
+                <div class="notice">
+                    This map displays approved project information
+                    from Solomon Rise & Care.
+                </div>
+
+                <br>
+
+                <div id="impactMap"
+                     role="region"
+                     aria-label="Interactive impact map"
+                     style="height: 500px; width: 100%; z-index: 1;">
+                </div>
+                <!-- Leaflet displays the map inside this div. -->
+
+                <br>
+
+                <p id="projectCount" aria-live="polite"></p>
+
+                <div class="row" style="flex-wrap: wrap;">
+
+                    <span style="color: #9b462e;">
+                        ● Education
+                    </span>
+
+                    <span style="color: #2878a0;">
+                        ● Clean Water & Shelter
+                    </span>
+
+                    <span style="color: #263c36;">
+                        ● Job Creation
+                    </span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- 4. PROJECT CARDS -->
+
+        <section class="wrap">
+
+            <div class="label">
+                Community projects
+            </div>
+
+            <h2>Explore our impact.</h2>
+
+            <div class="grid" id="projectList"></div>
+            <!-- JavaScript will generate project cards here. -->
+
+        </section>
+
+
+        <!-- 5. ACCOUNTABILITY -->
+
+        <section class="white">
+
+            <div class="wrap story">
+
+                <img src="/images/client-01.jpg"
+                     alt="Solomon Islands community"
+                     loading="lazy">
+
+                <div>
+
+                    <div class="label">
+                        Transparency and accountability
+                    </div>
+
+                    <h2>Every contribution matters.</h2>
+
+                    <p>
+                        We believe supporters should be able
+                        to understand how their contributions
+                        make a difference.
+                    </p>
+
+                    <a href="/accountability"
+                       class="button primary">
+                        Learn about our accountability →
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- 6. GET INVOLVED -->
+
+        <section class="wrap">
+
+            <div class="label">
+                Be part of the change
+            </div>
+
+            <h2>Help us reach more communities.</h2>
+
+            <p>
+                Discover how you can support our programs
+                and contribute to lasting opportunities.
+            </p>
+
+            <a href="/get-involved" class="button primary">
+                Get involved →
+            </a>
+
+        </section>
+
+    </main>
+
+    <%- include('../partials/footer') %>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+    <!-- Loads the Leaflet JavaScript library. -->
+
+    <script src="/js/impact-map.js"></script>
+    <!-- Loads our own map functionality. -->
+
+</body>
+
+</html>

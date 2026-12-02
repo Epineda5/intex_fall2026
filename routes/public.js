@@ -34,6 +34,15 @@ router.get('/about', (req, res) => {
 });
 // Displays the About Us page.
 
+router.get('/impact-map', (req, res) => {
+    res.render('public/impact-map');
+});
+// Displays the Impact Map page.
+
+router.get('/businesses', (req, res) => {
+    res.render('public/businesses');
+});
+// Displays the Our Businesses page.
 
 module.exports = router;
 // Allows index.js to use this router.

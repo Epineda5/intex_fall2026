@@ -1,188 +1,505 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
     <title><%= title %> | SRCA</title>
 
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/admin.css">
+
 </head>
 
 <body class="admin-body">
 
-    <%- include('../partials/header') %>
-
     <div class="admin-layout">
+
+        <!-- 1. Shared admin sidebar -->
 
         <%- include('sidebar') %>
 
+
         <main class="admin-main">
 
+            <!-- 2. Dashboard header -->
+
             <header class="admin-header">
+
                 <div>
-                    <h1>Admin Dashboard</h1>
-                    <p>Monitor operations and community impact.</p>
+
+                    <p class="admin-breadcrumb">
+                        Staff Portal / Overview
+                    </p>
+
                 </div>
 
-                <a href="/" class="btn btn-primary">
+                <a href="/" class="admin-button">
+
+                    <i data-lucide="external-link"></i>
+
                     View Website
+
                 </a>
+
             </header>
 
-            <section class="admin-welcome">
-                <h2>Solomon Rise & Care Association</h2>
-                <p>
-                    Manage projects, partnerships, field reports,
-                    and community development across the Solomon Islands.
-                </p>
-            </section>
 
-            <section class="metric-grid">
+            <div class="admin-content">
 
-                <article class="metric-card">
-                    <p>People Served</p>
-                    <h2><%= metrics.peopleServed ?? '—' %></h2>
-                    <small>Approved field data</small>
-                </article>
+                <!-- 3. Welcome section -->
 
-                <article class="metric-card">
-                    <p>Active Projects</p>
-                    <h2><%= metrics.activeProjects ?? '—' %></h2>
-                    <small>Across all three pillars</small>
-                </article>
+                <section class="admin-welcome">
 
-                <article class="metric-card">
-                    <p>Active Businesses</p>
-                    <h2><%= metrics.activeBusinesses ?? '—' %></h2>
-                    <small>Supporting job creation</small>
-                </article>
+                    <div class="admin-eyebrow">
+                        MANAGEMENT OVERVIEW
+                    </div>
 
-                <article class="metric-card">
-                    <p>New Inquiries</p>
-                    <h2><%= metrics.newInquiries ?? '—' %></h2>
-                    <a href="/admin/crm">Manage inquiries</a>
-                </article>
+                    <h1>Dashboard</h1>
 
-                <article class="metric-card">
-                    <p>Pending Reviews</p>
-                    <h2><%= metrics.pendingReviews ?? '—' %></h2>
-                    <a href="/admin/field-reviews">Review entries</a>
-                </article>
+                    <p>
+                        Monitor operations and community impact
+                        across the Solomon Islands.
+                    </p>
 
-                <article class="metric-card">
-                    <p>Overdue Inquiries</p>
-                    <h2><%= metrics.overdueInquiries ?? '—' %></h2>
-                    <small>Requires staff attention</small>
-                </article>
-
-            </section>
-
-            <div class="dashboard-grid">
-
-                <section class="admin-panel">
-                    <h2>Our Three Pillars</h2>
-
-                    <article class="pillar-item">
-                        <h3>Education</h3>
-                        <p>Expanding access to education and opportunity.</p>
-                    </article>
-
-                    <article class="pillar-item">
-                        <h3>Basic Human Needs</h3>
-                        <p>Improving access to clean water and shelter.</p>
-                    </article>
-
-                    <article class="pillar-item">
-                        <h3>Job Creation</h3>
-                        <p>Creating sustainable employment opportunities.</p>
-                    </article>
                 </section>
 
+
+                <!-- 4. Dashboard metrics -->
+
+                <section class="metric-grid">
+
+                    <article class="metric-card">
+
+                        <div class="metric-heading">
+
+                            <p>People Served</p>
+
+                            <i data-lucide="heart-handshake"></i>
+
+                        </div>
+
+                        <h2><%= metrics.peopleServed ?? '—' %></h2>
+
+                        <small>Approved field data</small>
+
+                    </article>
+
+
+                    <article class="metric-card">
+
+                        <div class="metric-heading">
+
+                            <p>Active Projects</p>
+
+                            <i data-lucide="folder-open"></i>
+
+                        </div>
+
+                        <h2><%= metrics.activeProjects ?? '—' %></h2>
+
+                        <small>Across all three pillars</small>
+
+                    </article>
+
+
+                    <article class="metric-card">
+
+                        <div class="metric-heading">
+
+                            <p>Active Businesses</p>
+
+                            <i data-lucide="briefcase-business"></i>
+
+                        </div>
+
+                        <h2><%= metrics.activeBusinesses ?? '—' %></h2>
+
+                        <small>Supporting job creation</small>
+
+                    </article>
+
+
+                    <article class="metric-card">
+
+                        <div class="metric-heading">
+
+                            <p>New Inquiries</p>
+
+                            <i data-lucide="inbox"></i>
+
+                        </div>
+
+                        <h2><%= metrics.newInquiries ?? '—' %></h2>
+
+                        <a href="/admin/crm">
+                            Manage inquiries →
+                        </a>
+
+                    </article>
+
+
+                    <article class="metric-card">
+
+                        <div class="metric-heading">
+
+                            <p>Pending Reviews</p>
+
+                            <i data-lucide="clipboard-list"></i>
+
+                        </div>
+
+                        <h2><%= metrics.pendingReviews ?? '—' %></h2>
+
+                        <a href="/admin/field-reviews">
+                            Review entries →
+                        </a>
+
+                    </article>
+
+
+                    <article class="metric-card">
+
+                        <div class="metric-heading">
+
+                            <p>Overdue Inquiries</p>
+
+                            <i data-lucide="clock"></i>
+
+                        </div>
+
+                        <h2><%= metrics.overdueInquiries ?? '—' %></h2>
+
+                        <small>Requires staff attention</small>
+
+                    </article>
+
+                </section>
+
+
+                <!-- 5. Quick actions -->
+
                 <section class="admin-panel">
-                    <h2>Quick Actions</h2>
+
+                    <div class="panel-header">
+
+                        <h2>Quick Actions</h2>
+
+                    </div>
 
                     <div class="quick-actions">
-                        <a href="/admin/crm">Manage Inquiries</a>
-                        <a href="/admin/field-reviews">Review Field Entries</a>
-                        <a href="/admin/content">Update Website</a>
-                        <a href="/admin/university">Review Applications</a>
-                        <a href="/admin/ai-assistant">Draft Donor Update</a>
+
+                        <a href="/admin/field-reviews">
+
+                            <i data-lucide="clipboard-check"></i>
+
+                            Review Field Entries
+
+                        </a>
+
+                        <a href="/admin/crm">
+
+                            <i data-lucide="inbox"></i>
+
+                            Manage Inquiries
+
+                        </a>
+
+                        <a href="/admin/content">
+
+                            <i data-lucide="file-pen"></i>
+
+                            Update Website
+
+                        </a>
+
+                        <a href="/admin/university">
+
+                            <i data-lucide="graduation-cap"></i>
+
+                            Review Applications
+
+                        </a>
+
+                        <a href="/admin/ai-assistant">
+
+                            <i data-lucide="sparkles"></i>
+
+                            Draft Donor Update
+
+                        </a>
+
                     </div>
+
                 </section>
+
+
+                <!-- 6. Pending field entries -->
+
+                <section class="admin-panel">
+
+                    <div class="panel-header">
+
+                        <h2>Pending Field Entries</h2>
+
+                        <a href="/admin/field-reviews">
+                            View All →
+                        </a>
+
+                    </div>
+
+                    <div class="table-container">
+
+                        <table class="admin-table">
+
+                            <thead>
+
+                                <tr>
+                                    <th>Project</th>
+                                    <th>Pillar</th>
+                                    <th>Submitted By</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <!-- Replace with database records later. -->
+
+                                <tr>
+
+                                    <td colspan="5">
+
+                                        <div class="admin-empty">
+
+                                            <i data-lucide="clipboard-list"></i>
+
+                                            <p>
+                                                Field data not connected yet.
+                                            </p>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+
+                <!-- 7. Recent inquiries -->
+
+                <section class="admin-panel">
+
+                    <div class="panel-header">
+
+                        <h2>Recent Inquiries</h2>
+
+                        <a href="/admin/crm">
+                            View All →
+                        </a>
+
+                    </div>
+
+                    <div class="table-container">
+
+                        <table class="admin-table">
+
+                            <thead>
+
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Inquiry Type</th>
+                                    <th>Status</th>
+                                    <th>Assigned To</th>
+                                    <th>Date Received</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <!-- Replace with database records later. -->
+
+                                <tr>
+
+                                    <td colspan="5">
+
+                                        <div class="admin-empty">
+
+                                            <i data-lucide="inbox"></i>
+
+                                            <p>
+                                                Inquiry data not connected yet.
+                                            </p>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+
+                <!-- 8. Organization pillars and activity -->
+
+                <div class="dashboard-grid">
+
+                    <section class="admin-panel">
+
+                        <div class="panel-header">
+
+                            <h2>Our Three Pillars</h2>
+
+                        </div>
+
+                        <article class="pillar-item">
+
+                            <div class="pillar-icon education-icon">
+
+                                <i data-lucide="graduation-cap"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h3>Education</h3>
+
+                                <p>
+                                    Expanding access to education
+                                    and opportunity.
+                                </p>
+
+                            </div>
+
+                        </article>
+
+
+                        <article class="pillar-item">
+
+                            <div class="pillar-icon water-icon">
+
+                                <i data-lucide="droplets"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h3>Basic Human Needs</h3>
+
+                                <p>
+                                    Improving access to clean
+                                    water and shelter.
+                                </p>
+
+                            </div>
+
+                        </article>
+
+
+                        <article class="pillar-item">
+
+                            <div class="pillar-icon jobs-icon">
+
+                                <i data-lucide="briefcase-business"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h3>Job Creation</h3>
+
+                                <p>
+                                    Creating sustainable
+                                    employment opportunities.
+                                </p>
+
+                            </div>
+
+                        </article>
+
+                    </section>
+
+
+                    <section class="admin-panel">
+
+                        <div class="panel-header">
+
+                            <h2>Recent Activity</h2>
+
+                            <a href="/admin/audit-log">
+                                View Log →
+                            </a>
+
+                        </div>
+
+                        <div class="admin-empty">
+
+                            <i data-lucide="activity"></i>
+
+                            <p>
+                                Activity data not connected yet.
+                            </p>
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+
+                <!-- 9. Small admin footer -->
+
+                <footer class="admin-footer">
+
+                    <p>
+                        &copy; <%= new Date().getFullYear() %>
+                        Solomon Rise & Care Association
+                    </p>
+
+                    <p>Staff Administration Portal</p>
+
+                </footer>
 
             </div>
 
-            <section class="admin-panel">
-                <div class="panel-header">
-                    <h2>Recent Inquiries</h2>
-                    <a href="/admin/crm">View All</a>
-                </div>
-
-                <div class="table-container">
-                    <table class="admin-table">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Inquiry Type</th>
-                                <th>Status</th>
-                                <th>Assigned To</th>
-                                <th>Date Received</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            <tr>
-                                <td colspan="5">
-                                    Inquiry data not connected yet.
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section class="admin-panel">
-                <div class="panel-header">
-                    <h2>Pending Field Entries</h2>
-                    <a href="/admin/field-reviews">View All</a>
-                </div>
-
-                <div class="table-container">
-                    <table class="admin-table">
-                        <thead>
-                            <tr>
-                                <th>Project</th>
-                                <th>Pillar</th>
-                                <th>Submitted By</th>
-                                <th>Date</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            <tr>
-                                <td colspan="5">
-                                    Field data not connected yet.
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section class="admin-panel">
-                <h2>Recent Activity</h2>
-                <p>Activity data not connected yet.</p>
-            </section>
-
         </main>
+
     </div>
 
-    <%- include('../partials/footer') %>
 
     <script src="/js/admin.js"></script>
 
+    <!-- Initialize icons after the entire page loads. -->
+
+    <script>
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+
+    </script>
+
 </body>
+
 </html>
