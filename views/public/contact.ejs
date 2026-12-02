@@ -1,0 +1,481 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Contact | Solomon Rise & Care</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+
+</head>
+
+<body>
+
+    <%- include('../partials/header') %>
+
+    <main>
+
+        <!-- 1. Page introduction -->
+
+        <section class="wrap">
+
+            <div class="label">
+                Contact us
+            </div>
+
+            <h1>
+                Let's start a conversation.
+            </h1>
+
+            <p>
+                Whether you are interested in giving,
+                university collaboration, business partnerships,
+                or learning more about our work,
+                we would love to hear from you.
+            </p>
+
+        </section>
+
+
+        <!-- 2. Contact information and inquiry form -->
+
+        <section class="white">
+
+            <div class="wrap story"
+                 style="align-items: start;">
+
+                <!-- Left side: contact information -->
+
+                <div>
+
+                    <div class="label">
+                        Connect with our team
+                    </div>
+
+                    <h2>
+                        Together, we can make a difference.
+                    </h2>
+
+                    <p>
+                        Tell us about yourself and how
+                        you would like to get involved.
+                    </p>
+
+                    <img src="/images/client-07.jpg"
+                         alt="Solomon Rise and Care team"
+                         style="height: 300px; margin: 24px 0;"
+                         loading="lazy">
+
+                    <div class="stack">
+
+                        <div>
+
+                            <h3>Location</h3>
+
+                            <p>Solomon Islands</p>
+
+                        </div>
+
+                        <div>
+
+                            <h3>Donor Inquiries</h3>
+
+                            <p>
+                                Questions about giving and
+                                supporting our programs.
+                            </p>
+
+                            <a href="/donors">
+                                Donor opportunities →
+                            </a>
+
+                        </div>
+
+                        <div>
+
+                            <h3>University Partnerships</h3>
+
+                            <p>
+                                Academic collaboration,
+                                research, and student projects.
+                            </p>
+
+                            <a href="/universities">
+                                University opportunities →
+                            </a>
+
+                        </div>
+
+                        <div>
+
+                            <h3>Business Partnerships</h3>
+
+                            <p>
+                                Business development,
+                                sponsorship, and collaboration.
+                            </p>
+
+                            <a href="/business-partners">
+                                Business opportunities →
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Right side: inquiry form -->
+
+                <div class="card pad">
+
+                    <div class="label">
+                        Inquiry form
+                    </div>
+
+                    <h2>How can we help?</h2>
+
+                    <p>
+                        Fields marked with * are required.
+                    </p>
+
+
+                    <!-- Display submission errors -->
+
+                    <% if (error) { %>
+
+                        <div class="notice" role="alert">
+
+                            <p><%= error %></p>
+
+                        </div>
+
+                    <% } %>
+
+
+                    <!-- Display confirmation after successful submission -->
+
+                    <% if (success) { %>
+
+                        <div class="notice" role="status">
+
+                            <h3>Thank you for reaching out!</h3>
+
+                            <p>
+                                Your inquiry has been received.
+                            </p>
+
+                        </div>
+
+                    <% } %>
+
+
+                    <form action="/contact"
+                          method="POST"
+                          class="form stack">
+
+
+                        <!-- First name -->
+
+                        <div>
+
+                            <label for="firstName">
+                                First name *
+                            </label>
+
+                            <input type="text"
+                                   id="firstName"
+                                   name="firstName"
+                                   value="<%= formData.firstName || '' %>"
+                                   maxlength="100"
+                                   autocomplete="given-name"
+                                   required>
+
+                        </div>
+
+
+                        <!-- Last name -->
+
+                        <div>
+
+                            <label for="lastName">
+                                Last name *
+                            </label>
+
+                            <input type="text"
+                                   id="lastName"
+                                   name="lastName"
+                                   value="<%= formData.lastName || '' %>"
+                                   maxlength="100"
+                                   autocomplete="family-name"
+                                   required>
+
+                        </div>
+
+
+                        <!-- Email address -->
+
+                        <div>
+
+                            <label for="email">
+                                Email address *
+                            </label>
+
+                            <input type="email"
+                                   id="email"
+                                   name="email"
+                                   value="<%= formData.email || '' %>"
+                                   maxlength="254"
+                                   autocomplete="email"
+                                   required>
+
+                        </div>
+
+
+                        <!-- Phone number -->
+
+                        <div>
+
+                            <label for="phone">
+                                Phone number (optional)
+                            </label>
+
+                            <input type="tel"
+                                   id="phone"
+                                   name="phone"
+                                   value="<%= formData.phone || '' %>"
+                                   maxlength="40"
+                                   autocomplete="tel">
+
+                        </div>
+
+
+                        <!-- Organization -->
+
+                        <div>
+
+                            <label for="organization">
+                                Organization or university
+                            </label>
+
+                            <input type="text"
+                                   id="organization"
+                                   name="organization"
+                                   value="<%= formData.organization || '' %>"
+                                   maxlength="200"
+                                   autocomplete="organization">
+
+                        </div>
+
+
+                        <!-- Partnership type -->
+
+                        <div>
+
+                            <label for="partner">
+                                I am interested in *
+                            </label>
+
+                            <select id="partner"
+                                    name="partner"
+                                    required>
+
+                                <option value="">
+                                    Select an option
+                                </option>
+
+                                <option value="donor"
+                                    <%= formData.partner === 'donor' ? 'selected' : '' %>>
+                                    Donor opportunities
+                                </option>
+
+                                <option value="university"
+                                    <%= formData.partner === 'university' ? 'selected' : '' %>>
+                                    University partnerships
+                                </option>
+
+                                <option value="business"
+                                    <%= formData.partner === 'business' ? 'selected' : '' %>>
+                                    Business partnerships
+                                </option>
+
+                                <option value="general"
+                                    <%= formData.partner === 'general' ? 'selected' : '' %>>
+                                    General inquiry
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- Specific area of interest -->
+
+                        <div>
+
+                            <label for="interest">
+                                Specific area of interest
+                            </label>
+
+                            <input type="text"
+                                   id="interest"
+                                   name="interest"
+                                   value="<%= formData.interest || '' %>"
+                                   maxlength="200"
+                                   placeholder="Education, clean water, research...">
+
+                        </div>
+
+
+                        <!-- Preserve the selected university project ID -->
+
+                        <input type="hidden"
+                               name="projectId"
+                               value="<%= formData.projectId || '' %>">
+
+
+                        <!-- Message -->
+
+                        <div>
+
+                            <label for="message">
+                                Your message *
+                            </label>
+
+                            <textarea id="message"
+                                      name="message"
+                                      rows="6"
+                                      maxlength="3000"
+                                      placeholder="Tell us how you would like to get involved..."
+                                      required><%= formData.message || '' %></textarea>
+
+                        </div>
+
+
+                        <!-- Permission to contact the visitor -->
+
+                        <div style="display: flex;
+                                    align-items: flex-start;
+                                    gap: 10px;">
+
+                            <input type="checkbox"
+                                   id="consent"
+                                   name="consent"
+                                   value="yes"
+                                   style="width: auto;"
+                                   <%= formData.consent === 'yes' ? 'checked' : '' %>
+                                   required>
+
+                            <label for="consent">
+
+                                I agree that Solomon Rise & Care
+                                may use the information provided
+                                to respond to my inquiry. *
+
+                            </label>
+
+                        </div>
+
+
+                        <!-- Submit button -->
+
+                        <button type="submit"
+                                class="button primary">
+
+                            Submit inquiry →
+
+                        </button>
+
+                        <small>
+                            Please do not include sensitive personal
+                            information or payment details.
+                        </small>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- 3. Additional resources -->
+
+        <section class="wrap">
+
+            <div class="label">
+                Learn more
+            </div>
+
+            <h2>
+                Get to know our organization.
+            </h2>
+
+            <div class="grid">
+
+                <article class="card pad">
+
+                    <h3>Our Mission</h3>
+
+                    <p>
+                        Learn about our organization
+                        and community development goals.
+                    </p>
+
+                    <a href="/about" class="button">
+                        About us →
+                    </a>
+
+                </article>
+
+
+                <article class="card pad">
+
+                    <h3>Our Impact</h3>
+
+                    <p>
+                        Explore our work across
+                        the Solomon Islands.
+                    </p>
+
+                    <a href="/impact-map" class="button">
+                        Explore impact →
+                    </a>
+
+                </article>
+
+
+                <article class="card pad">
+
+                    <h3>Accountability</h3>
+
+                    <p>
+                        Learn about our approach to
+                        transparency and responsibility.
+                    </p>
+
+                    <a href="/accountability" class="button">
+                        Learn more →
+                    </a>
+
+                </article>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <%- include('../partials/footer') %>
+
+</body>
+
+</html>

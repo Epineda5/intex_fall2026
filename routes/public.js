@@ -44,5 +44,101 @@ router.get('/businesses', (req, res) => {
 });
 // Displays the Our Businesses page.
 
+router.get('/accountability', (req, res) => {
+    res.render('public/accountability');
+});
+// Displays the Accountability page.
+
+router.get('/get-involved', (req, res) => {
+    res.render('public/get-involved');
+});
+// Displays the Get Involved page.
+
+router.get('/donors', (req, res) => {
+    res.render('public/donors');
+});
+// Displays the donor opportunities page.
+
+router.get('/universities', (req, res) => {
+    res.render('public/universities');
+});
+// Displays the university partnerships page.
+
+router.get('/business-partners', (req, res) => {
+    res.render('public/business-partners');
+});
+// Displays the business partnerships page.
+
+router.get('/university-projects', (req, res) => {
+
+    res.render('public/university-projects', {
+        projects: [],
+        loadError: true
+    });
+
+});
+// Displays the project board.
+// The database connection will replace these temporary values.
+
+router.get('/contact', (req, res) => {
+
+    const interest = typeof req.query.interest === 'string'
+        ? req.query.interest.slice(0, 200) : '';
+    // Reads the visitor's area of interest from the URL.
+
+    let partner = typeof req.query.partner === 'string'
+        ? req.query.partner : '';
+    // Reads the partnership type from the URL.
+
+    const projectId = typeof req.query.projectId === 'string'
+        ? req.query.projectId.slice(0, 100) : '';
+    // Preserves the selected university project ID.
+
+    const allowedPartners = [
+        'donor', 'university', 'business', 'general'
+    ];
+    // Defines the supported partnership types.
+
+    if (!allowedPartners.includes(partner)) {
+
+        partner = allowedPartners.includes(interest)
+            ? interest : 'general';
+
+    }
+    // Determines the partnership type if one was not provided.
+
+    res.render('public/contact', {
+
+        formData: {
+            interest: interest.replace(/-/g, ' '),
+            partner: partner,
+            projectId: projectId
+        },
+
+        error: null,
+
+        success: false
+
+    });
+    // Sends the prefilled information to the contact page.
+
+});
+
+router.post('/contact', (req, res) => {
+
+    res.status(503).render('public/contact', {
+
+        formData: req.body || {},
+        // Preserves the visitor's entered information.
+
+        error: 'Inquiry submission is temporarily unavailable. Please try again later.',
+        // Does not claim that the inquiry has been saved.
+
+        success: false
+
+    });
+
+});
+
 module.exports = router;
 // Allows index.js to use this router.
