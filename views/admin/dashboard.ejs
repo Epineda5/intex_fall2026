@@ -120,6 +120,12 @@
                                 Review Field Entries
                             </a>
 
+                            <% if (['admin', 'editor'].includes(currentUser.role)) { %>
+                            <a href="/field" class="admin-button">
+                                Open Field App
+                            </a>
+                            <% } %>
+
                             <a href="/admin/content" class="admin-button">
                                 Manage Website
                             </a>

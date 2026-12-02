@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Preview: <%= pageTitle %> | SRCA</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            font-family: Arial, sans-serif;
+        }
+
+        .preview-toolbar {
+            background: #263c36;
+            color: white;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .preview-title {
+            text-align: center;
+            flex: 1;
+        }
+
+        .preview-title strong {
+            display: block;
+            font-size: 16px;
+        }
+
+        .preview-title span {
+            font-size: 13px;
+            color: #c4d2ca;
+        }
+
+        .preview-button {
+            padding: 12px 18px;
+            border: 1px solid #81948a;
+            border-radius: 5px;
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .preview-button:hover {
+            background: #3c554b;
+        }
+
+        .edit-button {
+            background: #fffdf7;
+            color: #263c36;
+        }
+
+        .edit-button:hover {
+            background: #e5ece6;
+        }
+
+        .website-preview {
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+            border: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="preview-toolbar">
+
+        <a href="/admin/content"
+           class="preview-button">
+            ← Website Management
+        </a>
+
+        <div class="preview-title">
+            <strong>Admin Preview</strong>
+            <span><%= pageTitle %></span>
+        </div>
+
+        <% if (canEdit) { %>
+            <a href="/admin/content/manage/<%= slug %>"
+               class="preview-button edit-button">
+                Edit Page
+            </a>
+        <% } %>
+
+    </header>
+
+    <iframe
+        src="<%= pageUrl %>"
+        class="website-preview"
+        title="<%= pageTitle %> Preview">
+    </iframe>
+
+</body>
+</html>

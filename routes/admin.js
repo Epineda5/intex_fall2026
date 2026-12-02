@@ -774,11 +774,343 @@ router.get('/crm/export', adminOnly, async (req, res) => {
     }
 });
 
+// FIELD ENTRY REVIEWS
+
+router.get('/field-reviews', async (req, res, next) => {
+    try {
+        const status = req.query.status || 'all';
+
+        const query = db('src.field_entries as e')
+            .join('src.projects as p',
+                'e.project_id', 'p.project_id')
+            .leftJoin('src.staff_users as s',
+                'e.user_id', 's.user_id')
+            .leftJoin('src.staff_users as r',
+                'e.reviewed_by', 'r.user_id')
+            .select(
+                'e.*',
+                'p.name as project_name',
+                's.display_name as submitted_by',
+                'r.display_name as reviewer_name'
+            )
+            .orderBy('e.observed_at', 'desc');
+
+        if (['pending', 'approved', 'rejected'].includes(status)) {
+            query.where('e.review_status', status);
+        }
+
+        const entries = await query;
+
+        const metrics = await db('src.metric_values as v')
+            .join('src.metric_types as t',
+                'v.metric_type_id', 't.metric_type_id')
+            .select(
+                'v.entry_id',
+                'v.value',
+                't.name',
+                't.unit'
+            );
+
+        entries.forEach(entry => {
+            entry.metrics = metrics.filter(
+                metric => metric.entry_id === entry.entry_id
+            );
+        });
+
+        res.render('admin/field-reviews', {
+            title: 'Field Entry Reviews',
+            activePage: 'field-reviews',
+            entries,
+            status
+        });
+
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post('/field-reviews/:id/review', canEdit,
+    async (req, res, next) => {
+        try {
+            const decision = req.body.decision;
+            const notes = clean(req.body.review_notes);
+
+            if (!['approved', 'rejected'].includes(decision)) {
+                return res.status(400).send('Invalid decision.');
+            }
+
+            if (decision === 'rejected' && !notes) {
+                return res.status(400).send(
+                    'Please provide a reason for rejection.'
+                );
+            }
+
+            const reviewer = staffId(req);
+
+            if (!reviewer) {
+                return res.status(403).send('Invalid staff account.');
+            }
+
+            const updated = await db('src.field_entries')
+                .where('entry_id', req.params.id)
+                .where('review_status', 'pending')
+                .update({
+                    review_status: decision,
+                    reviewed_by: reviewer,
+                    reviewed_at: new Date(),
+                    review_notes: notes || null,
+                    updated_at: new Date(),
+                    revision: db.raw('revision + 1')
+                });
+
+            if (!updated) {
+                return res.status(409).send(
+                    'This entry has already been reviewed or does not exist.'
+                );
+            }
+
+            await audit(
+                req,
+                decision,
+                'field_entries',
+                req.params.id
+            );
+
+            res.redirect('/admin/field-reviews');
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+// WEBSITE MANAGEMENT
+
+router.get('/content', async (req, res, next) => {
+    try {
+        const pages = await db('src.content_pages')
+            .orderBy('title');
+
+        const versions = await db('src.content_versions as v')
+            .leftJoin('src.staff_users as s',
+                'v.user_id', 's.user_id')
+            .select('v.*', 's.display_name as author')
+            .orderBy('v.version_no', 'desc');
+
+        pages.forEach(page => {
+            page.versions = versions.filter(
+                version => version.page_id === page.page_id
+            );
+
+            page.latest = page.versions[0] || null;
+        });
+
+        res.render('admin/content', {
+            title: 'Website Management',
+            activePage: 'content',
+            pages
+        });
+
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post('/content/create', canEdit,
+    async (req, res, next) => {
+        try {
+            const title = clean(req.body.title);
+            const slug = clean(req.body.slug).toLowerCase();
+            const body = clean(req.body.body);
+
+            if (!title || title.length > 200 ||
+                !slug || slug.length > 120 ||
+                !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
+                !body) {
+                return res.status(400).send(
+                    'A valid title, slug and content are required.'
+                );
+            }
+
+            await db.transaction(async trx => {
+                const [page] = await trx('src.content_pages')
+                    .insert({
+                        title,
+                        slug,
+                        status: 'draft'
+                    })
+                    .returning('page_id');
+
+                await trx('src.content_versions').insert({
+                    page_id: page.page_id,
+                    user_id: staffId(req),
+                    version_no: 1,
+                    body,
+                    created_at: new Date()
+                });
+            });
+
+            res.redirect('/admin/content');
+
+        } catch (err) {
+            if (err.code === '23505') {
+                return res.status(409).send(
+                    'A page with that URL already exists.'
+                );
+            }
+
+            next(err);
+        }
+    }
+);
+
+router.post('/content/:id/save', canEdit,
+    async (req, res, next) => {
+        try {
+            const body = clean(req.body.body);
+            const publish = req.body.action === 'publish';
+
+            if (!body) {
+                return res.status(400).send(
+                    'Content cannot be empty.'
+                );
+            }
+
+            await db.transaction(async trx => {
+                const page = await trx('src.content_pages')
+                    .where('page_id', req.params.id)
+                    .forUpdate()
+                    .first();
+
+                if (!page) {
+                    const error = new Error('Page not found.');
+                    error.status = 404;
+                    throw error;
+                }
+
+                const latest = await trx('src.content_versions')
+                    .where('page_id', page.page_id)
+                    .orderBy('version_no', 'desc')
+                    .first();
+
+                await trx('src.content_versions').insert({
+                    page_id: page.page_id,
+                    user_id: staffId(req),
+                    version_no: latest
+                        ? latest.version_no + 1 : 1,
+                    body,
+                    created_at: new Date(),
+                    published_at: publish ? new Date() : null
+                });
+
+                if (publish) {
+                    await trx('src.content_pages')
+                        .where('page_id', page.page_id)
+                        .update({ status: 'published' });
+                }
+            });
+
+            await audit(
+                req,
+                publish ? 'publish' : 'save_draft',
+                'content_pages',
+                req.params.id
+            );
+
+            res.redirect('/admin/content');
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+router.post('/content/:id/restore', canEdit,
+    async (req, res, next) => {
+        try {
+            await db.transaction(async trx => {
+                const page = await trx('src.content_pages')
+                    .where('page_id', req.params.id)
+                    .forUpdate()
+                    .first();
+
+                const version = await trx('src.content_versions')
+                    .where('page_id', req.params.id)
+                    .where('version_id', req.body.version_id)
+                    .first();
+
+                if (!page || !version) {
+                    const error = new Error('Version not found.');
+                    error.status = 404;
+                    throw error;
+                }
+
+                const latest = await trx('src.content_versions')
+                    .where('page_id', page.page_id)
+                    .orderBy('version_no', 'desc')
+                    .first();
+
+                await trx('src.content_versions').insert({
+                    page_id: page.page_id,
+                    user_id: staffId(req),
+                    version_no: latest.version_no + 1,
+                    body: version.body,
+                    created_at: new Date(),
+                    published_at: null
+                });
+            });
+
+            await audit(
+                req,
+                'restore_version',
+                'content_pages',
+                req.params.id
+            );
+
+            res.redirect('/admin/content');
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+// WEBSITE PREVIEW
+
+router.get('/content/preview/:slug', (req, res) => {
+    const pages = {
+        'home': ['Homepage', '/'],
+        'about': ['About Us', '/about'],
+        'our-work': ['Our Work', '/our-work'],
+        'contact': ['Contact Us', '/contact'],
+        'education': ['Education', '/education'],
+        'water-shelter': ['Clean Water & Shelter', '/water-shelter'],
+        'job-creation': ['Job Creation', '/job-creation'],
+        'businesses': ['Small Businesses', '/businesses'],
+        'impact-map': ['Impact Map', '/impact-map'],
+        'accountability': ['Accountability', '/accountability'],
+        'get-involved': ['Get Involved', '/get-involved'],
+        'donors': ['Donors', '/donors'],
+        'universities': ['Universities', '/universities'],
+        'business-partners': ['Business Partners', '/business-partners']
+    };
+
+    const slug = req.params.slug;
+
+    if (!Object.hasOwn(pages, slug)) {
+        return res.status(404).send('Page not found.');
+    }
+
+    res.render('admin/content-preview', {
+        pageTitle: pages[slug][0],
+        pageUrl: pages[slug][1],
+        slug
+    });
+});
+
 // REMAINING ADMIN PAGES
 
 const pages = [
-    ['field-reviews', 'Field Entry Reviews'],
-    ['content', 'Website Management'],
     ['university', 'University Projects'],
     ['stories', 'Stories & Consent'],
     ['ai-assistant', 'AI Assistant'],

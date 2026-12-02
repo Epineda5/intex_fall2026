@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>SRCA Field App</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+
+    <style>
+        .field-container {
+            max-width: 650px;
+            margin: 0 auto;
+            padding: 24px 16px;
+        }
+
+        .field-card {
+            background: #fffdf7;
+            border: 1px solid #d9d5c9;
+            padding: 24px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+        }
+
+        .field-header {
+            background: #263c36;
+            color: white;
+            padding: 24px;
+        }
+
+        .field-card button {
+            width: 100%;
+            padding: 14px;
+            background: #263c36;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .field-entry {
+            padding: 16px 0;
+            border-bottom: 1px solid #d9d5c9;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="field-header"
+        style="display: flex; justify-content: space-between;
+               align-items: center; flex-wrap: wrap; gap: 16px;">
+
+    <div>
+        <h2>SRCA Field App</h2>
+        <p>Welcome, <%= currentUser.display_name %></p>
+    </div>
+
+    <a href="/admin" class="admin-button"
+       style="background: #fffdf7; color: #263c36;">
+        ← Return to Staff Dashboard
+    </a>
+
+    </header>
+
+    <main class="field-container">
+
+        <% if (success) { %>
+            <div class="field-card" role="status">
+                Submission saved successfully.
+                Awaiting administrative approval.
+            </div>
+        <% } %>
+
+        <section class="field-card admin-panel">
+
+            <h2>Record Field Visit</h2>
+
+            <p>Record project activity and impact metrics.</p>
+
+            <form action="/field/submit" method="POST">
+
+                <input type="hidden"
+                       name="_csrf"
+                       value="<%= csrfToken %>">
+
+                <div class="form-group">
+                    <label for="project_id">Project</label>
+
+                    <select id="project_id"
+                            name="project_id" required>
+
+                        <option value="">Select project</option>
+
+                        <% projects.forEach(project => { %>
+                            <option value="<%= project.project_id %>">
+                                <%= project.name %>
+                            </option>
+                        <% }); %>
+
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="metric_type_id">Impact Metric</label>
+
+                    <select id="metric_type_id"
+                            name="metric_type_id" required>
+
+                        <option value="">Select metric</option>
+
+                        <% metrics.forEach(metric => { %>
+                            <option value="<%= metric.metric_type_id %>">
+                                <%= metric.name %>
+                                (<%= metric.unit %>)
+                            </option>
+                        <% }); %>
+
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="value">Recorded Value</label>
+
+                    <input type="number"
+                           id="value"
+                           name="value"
+                           min="0"
+                           step="0.01"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="notes">Field Notes</label>
+
+                    <textarea id="notes"
+                              name="notes"
+                              placeholder="Describe the visit..."></textarea>
+                </div>
+
+                <button type="submit">
+                    Submit Field Entry
+                </button>
+
+            </form>
+
+        </section>
+
+        <section class="field-card">
+
+            <h2>My Submissions</h2>
+
+            <% if (!entries.length) { %>
+                <p>No submissions yet.</p>
+            <% } %>
+
+            <% entries.forEach(entry => { %>
+
+                <div class="field-entry">
+
+                    <strong><%= entry.project_name %></strong>
+
+                    <p>
+                        <%= new Date(entry.observed_at)
+                            .toLocaleDateString() %>
+                    </p>
+
+                    <span class="status-badge">
+                        <%= entry.review_status %>
+                    </span>
+
+                    <p><%= entry.notes || '' %></p>
+
+                    <% if (entry.review_notes) { %>
+                        <p>
+                            Reviewer notes:
+                            <%= entry.review_notes %>
+                        </p>
+                    <% } %>
+
+                </div>
+
+            <% }); %>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

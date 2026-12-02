@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title><%= title %> | SRCA</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+</head>
+
+<body class="admin-body">
+
+    <div class="admin-layout">
+
+        <%- include('sidebar') %>
+
+        <main class="admin-main">
+
+            <header class="admin-header">
+                <p class="admin-breadcrumb">
+                    Staff Portal / Field Entry Reviews
+                </p>
+
+                <% if (canEdit) { %>
+                    <a href="/field" class="admin-button">
+                        Open Field App
+                    </a>
+                <% } %>
+            </header>
+
+            <div class="admin-content">
+
+                <section class="admin-welcome">
+                    <div class="admin-eyebrow">
+                        IMPACT MANAGEMENT
+                    </div>
+
+                    <h1>Field Entry Reviews</h1>
+
+                    <p>
+                        Review field submissions and verify
+                        community impact data before publication.
+                    </p>
+                </section>
+
+                <section class="admin-panel">
+
+                    <h2>Filter Submissions</h2>
+
+                    <form method="GET"
+                          action="/admin/field-reviews">
+
+                        <div class="form-group">
+                            <label for="status">Review Status</label>
+
+                            <select name="status" id="status">
+
+                                <% ['all', 'pending', 'approved', 'rejected'].forEach(option => { %>
+
+                                    <option
+                                        value="<%= option %>"
+                                        <%= status === option ? 'selected' : '' %>>
+                                        <%= option.charAt(0).toUpperCase() + option.slice(1) %>
+                                    </option>
+
+                                <% }); %>
+
+                            </select>
+                        </div>
+
+                        <button class="admin-button" type="submit">
+                            Apply Filter
+                        </button>
+
+                        <a href="/admin/field-reviews"
+                           class="admin-button">
+                            Clear Filter
+                        </a>
+
+                    </form>
+
+                </section>
+
+                <section class="admin-panel">
+
+                    <h2>Submissions (<%= entries.length %>)</h2>
+
+                    <% if (!entries.length) { %>
+                        <p>No matching field entries.</p>
+                    <% } %>
+
+                    <% entries.forEach(entry => { %>
+
+                        <article style="border: 1px solid #d9d5c9;
+                                        padding: 24px;
+                                        margin: 20px 0;
+                                        border-radius: 5px;">
+
+                            <h2><%= entry.project_name %></h2>
+
+                            <span class="status-badge">
+                                <%= entry.review_status %>
+                            </span>
+
+                            <p>
+                                <strong>Submitted by:</strong>
+                                <%= entry.submitted_by || 'Unknown' %>
+                            </p>
+
+                            <p>
+                                <strong>Observed:</strong>
+                                <%= new Date(entry.observed_at).toLocaleDateString() %>
+                            </p>
+
+                            <h3>Recorded Metrics</h3>
+
+                            <div class="table-responsive">
+
+                                <table class="admin-table"
+                                       style="min-width: 300px;">
+
+                                    <thead>
+                                        <tr>
+                                            <th>Metric</th>
+                                            <th>Value</th>
+                                            <th>Unit</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+
+                                        <% entry.metrics.forEach(metric => { %>
+                                            <tr>
+                                                <td><%= metric.name %></td>
+                                                <td><%= metric.value %></td>
+                                                <td><%= metric.unit %></td>
+                                            </tr>
+                                        <% }); %>
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                            <h3>Field Notes</h3>
+
+                            <p><%= entry.notes || 'No notes provided.' %></p>
+
+                            <% if (entry.review_status === 'pending' && canEdit) { %>
+
+                                <form method="POST"
+                                      action="/admin/field-reviews/<%= entry.entry_id %>/review">
+
+                                    <input type="hidden"
+                                           name="_csrf"
+                                           value="<%= csrfToken %>">
+
+                                    <div class="form-group">
+
+                                        <label>Reviewer Notes</label>
+
+                                        <textarea
+                                            name="review_notes"
+                                            placeholder="Optional approval notes or reason for rejection"></textarea>
+
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        name="decision"
+                                        value="approved"
+                                        class="admin-button"
+                                        style="background: #263c36; color: white;">
+                                        Approve Entry
+                                    </button>
+
+                                    <button
+                                        type="submit"
+                                        name="decision"
+                                        value="rejected"
+                                        class="admin-button"
+                                        style="background: #98432b; color: white;">
+                                        Reject Entry
+                                    </button>
+
+                                </form>
+
+                            <% } else if (entry.review_status !== 'pending') { %>
+
+                                <p>
+                                    <strong>Reviewed by:</strong>
+                                    <%= entry.reviewer_name || 'Unknown' %>
+                                </p>
+
+                                <p>
+                                    <strong>Reviewed on:</strong>
+                                    <%= entry.reviewed_at
+                                        ? new Date(entry.reviewed_at).toLocaleDateString()
+                                        : '—' %>
+                                </p>
+
+                                <p>
+                                    <strong>Reviewer notes:</strong>
+                                    <%= entry.review_notes || 'None' %>
+                                </p>
+
+                            <% } %>
+
+                        </article>
+
+                    <% }); %>
+
+                </section>
+
+            </div>
+
+        </main>
+
+    </div>
+
+<script>
+    const scrollKey = 'fieldReviewScrollPosition';
+
+    document.querySelectorAll('form').forEach(form => {
+        form.addEventListener('submit', () => {
+            sessionStorage.setItem(
+                scrollKey,
+                String(window.scrollY)
+            );
+        });
+    });
+
+    document.querySelectorAll(
+        'a[href="/admin/field-reviews"]'
+    ).forEach(link => {
+        link.addEventListener('click', () => {
+            sessionStorage.setItem(
+                scrollKey,
+                String(window.scrollY)
+            );
+        });
+    });
+
+    const savedPosition = sessionStorage.getItem(scrollKey);
+
+    if (savedPosition !== null) {
+        sessionStorage.removeItem(scrollKey);
+
+        window.addEventListener('load', () => {
+            window.scrollTo(0, Number(savedPosition));
+        });
+    }
+</script>
+
+</body>
+</html>

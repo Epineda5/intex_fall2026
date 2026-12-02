@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Website Management | SRCA</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+
+    <style>
+        .content-card {
+            border: 1px solid #d9d5c9;
+            border-radius: 6px;
+            padding: 24px;
+            margin: 20px 0;
+        }
+
+        .content-card textarea {
+            width: 100%;
+            min-height: 180px;
+            resize: vertical;
+        }
+
+        .content-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        .version-item {
+            border-top: 1px solid #d9d5c9;
+            padding: 16px 0;
+        }
+
+        .content-card summary {
+            cursor: pointer;
+            font-weight: 600;
+            padding: 12px 0;
+        }
+
+        .version-body {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .website-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.website-card {
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    border: 1px solid #d9d5c9;
+    border-radius: 8px;
+    background: #fffdf7;
+    transition: 0.2s;
+}
+
+.website-card:hover {
+    border-color: #263c36;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+}
+
+.website-card h2 {
+    font-size: 20px;
+    margin: 12px 0;
+}
+
+.website-card p {
+    font-size: 14px;
+    line-height: 1.6;
+    flex: 1;
+}
+
+.website-icon {
+    width: 44px;
+    height: 44px;
+    background: #e5ece6;
+    color: #263c36;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.website-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.website-actions a {
+    flex: 1;
+    text-align: center;
+}
+
+.website-category {
+    margin: 30px 0 18px;
+}
+    </style>
+</head>
+
+<body class="admin-body">
+
+    <div class="admin-layout">
+
+        <%- include('sidebar') %>
+
+        <main class="admin-main">
+
+            <header class="admin-header">
+                <p class="admin-breadcrumb">
+                    Staff Portal / Website Management
+                </p>
+
+                <a href="/" target="_blank"
+                   rel="noopener noreferrer"
+                   class="admin-button">
+                    View Public Website
+                </a>
+            </header>
+
+            <div class="admin-content">
+
+                <section class="admin-welcome">
+
+                    <div class="admin-eyebrow">
+                        CONTENT MANAGEMENT
+                    </div>
+
+                    <h1>Website Management</h1>
+
+                    <p>
+                        Manage website pages, create drafts,
+                        publish updates and review content history.
+                                        </p>
+                </section>
+
+                <%
+                const sections = [
+                    {
+                        name: 'Main Website',
+                        items: [
+                            ['Homepage', 'home', '/', '⌂',
+                             'Manage welcome messages and featured content.'],
+                            ['About Us', 'about', '/about', 'ⓘ',
+                             'Update organization information and mission.'],
+                            ['Our Work', 'our-work', '/our-work', '◎',
+                             'Manage the overview of our three pillars.'],
+                            ['Contact Us', 'contact', '/contact', '✉',
+                             'Update contact information.']
+                        ]
+                    },
+                    {
+                        name: 'Programs & Impact',
+                        items: [
+                            ['Education', 'education', '/education', '▤',
+                             'Manage education programs.'],
+                            ['Clean Water & Shelter', 'water-shelter',
+                             '/water-shelter', '◈',
+                             'Update water and shelter initiatives.'],
+                            ['Job Creation', 'job-creation',
+                             '/job-creation', '▣',
+                             'Manage employment initiatives.'],
+                            ['Small Businesses', 'businesses',
+                             '/businesses', '▥',
+                             'Manage business profiles.'],
+                            ['Impact Map', 'impact-map',
+                             '/impact-map', '⌖',
+                             'Manage project locations and visibility.'],
+                            ['Accountability', 'accountability',
+                             '/accountability', '✓',
+                             'Manage accountability information.']
+                        ]
+                    },
+                    {
+                        name: 'Community & Partnerships',
+                        items: [
+                            ['Get Involved', 'get-involved',
+                             '/get-involved', '♡',
+                             'Update ways visitors can support SRCA.'],
+                            ['Donors', 'donors', '/donors', '$',
+                             'Manage donor information.'],
+                            ['Universities', 'universities',
+                             '/universities', '▤',
+                             'Update university partnerships.'],
+                            ['Business Partners', 'business-partners',
+                             '/business-partners', '◇',
+                             'Manage business partnerships.']
+                        ]
+                    }
+                ];
+                %>
+
+                <% sections.forEach(section => { %>
+
+                    <h2 class="website-category">
+                        <%= section.name %>
+                    </h2>
+
+                    <div class="website-grid">
+
+                        <% section.items.forEach(item => { %>
+
+                            <article class="website-card">
+
+                                <div class="website-icon">
+                                    <%= item[3] %>
+                                </div>
+
+                                <h2><%= item[0] %></h2>
+
+                                <p><%= item[4] %></p>
+
+                                <div class="website-actions">
+
+                                    <a href="/admin/content/preview/<%= item[1] %>"
+                                        class="admin-button">
+                                         View
+                                    </a>
+
+                                    <a href="/admin/content/manage/<%= item[1] %>"
+                                       class="admin-button"
+                                       style="background: #263c36;
+                                              color: white;">
+                                        <%= canEdit ? 'Manage' : 'Details' %>
+                                    </a>
+
+                                </div>
+
+                            </article>
+
+                        <% }); %>
+
+                    </div>
+
+                <% }); %>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

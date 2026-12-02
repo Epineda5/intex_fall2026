@@ -73,6 +73,8 @@ app.use('/', require('./routes/auth'));
 app.use('/admin', require('./middleware/auth').requireLogin, require('./routes/admin'));
 // Connects the admin portal router to our Express server.
 
+app.use('/field', require('./middleware/auth').requireLogin, require('./routes/field'));
+
 app.post('/login', (req, res) => {
     knex.select('user_id').from('users')
     .where({ 'user_name': req.body.user_name })

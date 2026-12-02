@@ -84,7 +84,7 @@
 
                     <h2>Search & Filter</h2>
 
-                    <form method="GET" action="/admin/crm">
+                    <form method="GET" action="/admin/crm" id="crm-filter-form">
 
                         <div class="form-grid">
 
@@ -227,7 +227,7 @@
                             Apply Filters
                         </button>
 
-                        <a href="/admin/crm" class="admin-button">
+                        <a href="/admin/crm" class="admin-button" id="clear-crm-filters">
                             Clear Filters
                         </a>
 
@@ -520,6 +520,31 @@
     </div>
 
     <script src="/js/admin.js"></script>
+
+    <script>
+    const filterForm = document.getElementById('crm-filter-form');
+    const clearFilters = document.getElementById('clear-crm-filters');
+
+    function saveFilterPosition() {
+        sessionStorage.setItem(
+            'crmScrollPosition',
+            String(window.scrollY)
+        );
+    }
+
+    filterForm.addEventListener('submit', saveFilterPosition);
+    clearFilters.addEventListener('click', saveFilterPosition);
+
+    const savedPosition = sessionStorage.getItem('crmScrollPosition');
+
+    if (savedPosition !== null) {
+        sessionStorage.removeItem('crmScrollPosition');
+
+        window.addEventListener('load', () => {
+            window.scrollTo(0, Number(savedPosition));
+        });
+    }
+    </script>
 
 </body>
 
