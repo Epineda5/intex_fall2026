@@ -1171,3 +1171,183 @@ th {
     }
 
 }
+
+/* GET INVOLVED - PARTNERSHIP CARDS */
+
+.partnership-grid .card {
+    display: flex;
+    flex-direction: column;
+}
+/* Keeps the cards vertically organized. */
+
+
+.partnership-grid .card .pad {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+/* Allows the content area to fill the available space. */
+
+
+.partnership-grid .card .button {
+    margin-top: auto;
+    align-self: flex-start;
+}
+/* Aligns all three buttons at the bottom of their cards. */
+
+
+.partnership-grid .card p {
+    margin-bottom: 24px;
+}
+/* Provides consistent spacing above each button. */
+
+/* =========================================
+   DONORS PAGE
+   ========================================= */
+
+   .giving-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+}
+/* Keeps both buttons aligned at the bottom of each card. */
+
+
+.giving-note {
+    font-size: 14px;
+    color: #59605a;
+    margin-top: 24px;
+}
+/* Explains donor preferences and resource allocation. */
+
+
+.donor-faq summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--ink);
+}
+/* Makes FAQ questions clearly interactive. */
+
+
+.donor-faq details[open] summary {
+    color: var(--accent);
+}
+/* Highlights the currently expanded question. */
+
+
+.donor-faq details p {
+    margin-top: 16px;
+}
+
+
+.donor-faq details a {
+    display: inline-block;
+    color: var(--accent);
+    margin-right: 16px;
+    margin-bottom: 8px;
+}
+
+
+#financial-transparency {
+    scroll-margin-top: 100px;
+}
+/* Prevents the navigation bar from covering the financial section. */
+
+/* DONORS - TRUST AND ACCOUNTABILITY */
+
+.trust-grid {
+    margin-top: 28px;
+}
+
+
+.trust-card {
+    background-color: #ffffff;
+    border: 1px solid #d9d5c9;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+}
+/* Creates three equally sized cards with visible borders. */
+
+
+.trust-icon {
+    width: 34px;
+    height: 34px;
+    color: var(--accent);
+    margin-bottom: 20px;
+}
+/* Matches the icons to our terracotta color. */
+
+
+.trust-card h3 {
+    margin-top: 0;
+    margin-bottom: 14px;
+}
+
+
+.trust-card p {
+    margin-bottom: 24px;
+}
+
+
+.trust-card .trust-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+    margin-top: auto;
+}
+/* Aligns the links at the bottom of each card. */
+
+
+.trust-card .trust-link:hover {
+    text-decoration: underline;
+}
+
+/* UNIVERSITY PARTNERSHIPS */
+
+.discipline-note {
+    background-color: #f0ede4;
+    padding: 16px;
+    margin-bottom: 24px;
+}
+/* Separates academic disciplines from program descriptions. */
+
+
+.discipline-note strong {
+    display: block;
+    color: #263c36;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+
+.partnership-grid .discipline-note p {
+    font-size: 14px;
+    margin: 0;
+    line-height: 1.6;
+}
+
+/* BUSINESS PARTNERSHIPS */
+
+.trust-card ul {
+    padding-left: 20px;
+    margin-top: 0;
+    margin-bottom: 0;
+    line-height: 1.8;
+}
+/* Keeps the partnership options easy to scan. */
+
+
+.trust-card li::marker {
+    color: var(--accent);
+}
+/* Matches bullet points to our terracotta color. */
+
+
+.partnership-action {
+    text-align: center;
+    margin-top: 32px;
+}
+/* Centers the shared partnership inquiry button. */
