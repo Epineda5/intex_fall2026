@@ -1,3 +1,24 @@
+<%
+    const path = typeof currentPath !== 'undefined'
+        ? currentPath : '';
+
+    // Group related pages under the same navigation item.
+
+    const workPages = [
+        '/our-work',
+        '/education',
+        '/water-shelter',
+        '/job-creation'
+    ];
+
+    const involvedPages = [
+        '/get-involved',
+        '/donors',
+        '/universities',
+        '/university-projects',
+        '/business-partners'
+    ];
+%>
 
 <header class="nav">
 
@@ -10,22 +31,41 @@
     <!-- Main navigation links -->
     <nav class="navlinks" aria-label="Main navigation">
 
-        <a href="/about">About Us</a>
+        <a href="/about"
+           class="<%= path === '/about' ? 'active' : '' %>">
+            About Us
+        </a>
 
-        <a href="/our-work">Our Work</a>
+        <a href="/our-work"
+           class="<%= workPages.includes(path) ? 'active' : '' %>">
+            Our Work
+        </a>
 
-        <a href="/impact-map">Impact Map</a>
+        <a href="/impact-map"
+           class="<%= path === '/impact-map' ? 'active' : '' %>">
+            Impact Map
+        </a>
 
-        <a href="/businesses">Our Businesses</a>
+        <a href="/businesses"
+           class="<%= path === '/businesses' ? 'active' : '' %>">
+            Our Businesses
+        </a>
 
-        <a href="/accountability">Accountability</a>
+        <a href="/accountability"
+           class="<%= path === '/accountability' ? 'active' : '' %>">
+            Accountability
+        </a>
 
-        <a href="/get-involved">Get Involved</a>
+        <a href="/get-involved"
+           class="<%= involvedPages.includes(path) ? 'active' : '' %>">
+            Get Involved
+        </a>
 
     </nav>
 
     <!-- Main call-to-action button -->
-    <a href="/contact" class="button primary">
+    <a href="/contact"
+       class="button primary <%= path === '/contact' ? 'active-contact' : '' %>">
         Contact Us
     </a>
 

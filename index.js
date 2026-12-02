@@ -17,7 +17,11 @@ app.set('views', path.join(__dirname, 'views'));
 
 app.use(express.static(path.join(__dirname, 'public')));
 // Allows the browser to access our CSS, images and JavaScript files.
-
+app.use((req, res, next) => {
+  res.locals.currentPath = req.path;
+  next();
+});
+// Makes the current URL available to every EJS page.
 const port = process.env.PORT || 3000;
 
 if (!process.env.SESSION_SECRET) {

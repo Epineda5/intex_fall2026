@@ -228,7 +228,7 @@ button:hover,
 .wrap {
     max-width: 1440px;
     margin: auto;
-    padding: 90px 5%;
+    padding: 58px 5%;
 }
 
 .white {
@@ -258,7 +258,7 @@ button:hover,
     grid-template-columns: 0.85fr 1.15fr;
     gap: 7%;
     align-items: center;
-    min-height: 75vh;
+    min-height: 0;
 }
 
 .hero h1 {
@@ -270,7 +270,7 @@ button:hover,
 }
 
 .hero img {
-    height: clamp(360px, 65vh, 690px);
+    height: clamp(320px, 52vh, 560px);
     border-radius: 0;
 }
 
@@ -395,7 +395,7 @@ button:hover,
     grid-template-columns: 1fr 1fr;
     gap: 8%;
     align-items: center;
-    min-height: 65vh;
+    min-height: 0;
 }
 
 .story img {
@@ -789,4 +789,385 @@ th {
 .foot .row a {
     font-size: 13px;
     color: var(--gold);
+}
+
+/* Final public website design improvements */
+
+/*  - Closing sections above the footer */
+.white.final-cta,
+.final-cta {
+    background-color: #e5eae1;
+    text-align: center;
+    color: #263c36;
+}
+
+/* Center the heading and description */
+.final-cta h2,
+.final-cta p {
+    max-width: 760px;
+    margin-left: auto;
+    margin-right: auto;
+    color: #263c36;
+}
+
+/* Keep the section label orange */
+.final-cta .label {
+    color: #9b462e;
+}
+
+/* Primary button */
+.final-cta .button.primary {
+    background-color: #9b462e;
+    border-color: #9b462e;
+    color: white;
+}
+
+/* Secondary button */
+.final-cta .button:not(.primary) {
+    background-color: transparent;
+    border: 1px solid #263c36;
+    color: #263c36;
+}
+
+/* Button hover effect */
+.final-cta .button:hover {
+    background-color: #803923;
+    border-color: #803923;
+    color: white;
+}
+
+/* Center the impact statistics section. */
+.center-impact {
+    text-align: center;
+}
+
+.center-impact h2,
+.center-impact p {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.impact-map-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #9b462e;
+    color: white !important;
+    padding: 14px 24px;
+    border: 1px solid #9b462e;
+}
+
+/* Darken the orange when visitors hover. */
+.impact-map-link:hover {
+    background-color: #803923;
+    border-color: #803923;
+}
+
+/* Prevent numbers from shifting during animation. */
+.numbers strong {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Version 5 - Consistent closing section spacing */
+.final-cta .wrap {
+    padding-top: 65px;
+    padding-bottom: 65px;
+    text-align: center;
+}
+
+/* Center buttons when using a flex layout */
+.final-cta .row {
+    justify-content: center;
+}
+
+/* Add spacing between buttons */
+.final-cta .button {
+    margin: 6px;
+}
+
+/* Version 5 - Light impact section */
+.impact-light {
+    background-color: var(--paper);
+    color: var(--ink);
+    text-align: center;
+}
+
+/* Center the description */
+.impact-light p {
+    max-width: 760px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Keep the label visible */
+.impact-light .label {
+    color: var(--accent);
+}
+
+/* ========================================
+   ACTIVE NAVIGATION
+   ======================================== */
+
+/* Reserve space for the underline. */
+.navlinks a {
+    border-bottom: 2px solid transparent;
+}
+
+/* Highlight the current navigation section. */
+.navlinks a.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+}
+
+/* Highlight the Contact Us button on its page. */
+.nav a.active-contact {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+/* Version 5 - Balanced two-column layout */
+.grid.two-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Keep images consistent in two-column layouts */
+.two-columns .card img {
+    height: 320px;
+}
+
+/* Stack the cards on mobile devices */
+@media (max-width: 760px) {
+
+    .grid.two-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .two-columns .card img {
+        height: 240px;
+    }
+
+}
+
+/* =========================================
+   ACCOUNTABILITY - FINANCIAL TRANSPARENCY
+   ========================================= */
+
+   .financial-overview {
+    background-color: #eae5d9;
+    color: #263c36;
+}
+/* Uses the approved warm sand background. */
+
+
+.financial-overview .wrap {
+    padding-top: 55px;
+    padding-bottom: 55px;
+}
+/* Keeps this section compact. */
+
+
+.financial-period {
+    color: #59605a;
+    font-size: 15px;
+}
+/* Styles the financial year and currency information. */
+
+
+.financial-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    margin-top: 35px;
+    margin-bottom: 28px;
+}
+/* Displays three equally sized financial statistics. */
+
+
+.financial-stat {
+    border-top: 1px solid #c2baaa;
+    padding-top: 24px;
+}
+
+
+.financial-stat strong {
+    display: block;
+    font-size: clamp(32px, 4vw, 48px);
+    color: #263c36;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+/* Keeps the numbers visually stable during animation. */
+
+
+.financial-stat p {
+    margin-top: 10px;
+    margin-bottom: 0;
+    color: var(--ink);
+}
+
+
+/* =========================================
+   EXPANDABLE SPENDING BREAKDOWN
+   ========================================= */
+
+.financial-breakdown {
+    border-top: 1px solid #c2baaa;
+}
+
+
+.financial-breakdown summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 0 5px;
+    color: var(--accent);
+    font-size: 19px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+/* Makes the spending breakdown clickable. */
+
+
+.financial-breakdown summary::-webkit-details-marker {
+    display: none;
+}
+
+
+.financial-breakdown summary::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-right: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+}
+/* Creates the downward arrow. */
+
+
+.financial-breakdown[open] summary::after {
+    transform: rotate(225deg);
+}
+/* Changes the arrow direction when expanded. */
+
+
+.breakdown-content {
+    padding-top: 20px;
+    padding-bottom: 10px;
+}
+
+
+.spending-bar {
+    display: flex;
+    width: 100%;
+    height: 16px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 24px 0;
+}
+/* Creates a lightweight chart without external libraries. */
+
+
+.spending-education {
+    width: 45%;
+    background-color: #9b462e;
+}
+
+.spending-water {
+    width: 30%;
+    background-color: #627d70;
+}
+
+.spending-jobs {
+    width: 15%;
+    background-color: #d1a658;
+}
+
+.spending-admin {
+    width: 10%;
+    background-color: #747d78;
+}
+/* Temporary percentages for demonstration purposes. */
+
+
+.spending-legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 40px;
+    margin-bottom: 24px;
+}
+
+
+.spending-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+
+.spending-item strong {
+    margin-left: auto;
+}
+
+
+.spending-dot {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    border-radius: 2px;
+}
+
+
+.spending-dot.education {
+    background-color: #9b462e;
+}
+
+.spending-dot.water {
+    background-color: #627d70;
+}
+
+.spending-dot.jobs {
+    background-color: #d1a658;
+}
+
+.spending-dot.admin {
+    background-color: #747d78;
+}
+
+
+.breakdown-content small {
+    color: #59605a;
+}
+
+
+/* =========================================
+   MOBILE RESPONSIVE DESIGN
+   ========================================= */
+
+@media (max-width: 760px) {
+
+    .financial-overview .wrap {
+        padding-top: 40px;
+        padding-bottom: 40px;
+    }
+
+    .financial-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .financial-stat {
+        padding-top: 18px;
+    }
+
+    .financial-stat strong {
+        font-size: 36px;
+    }
+
+    .spending-legend {
+        grid-template-columns: 1fr;
+    }
+
 }
