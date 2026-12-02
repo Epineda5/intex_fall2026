@@ -171,6 +171,94 @@
 
             <section id="consents" class="admin-panel">
 
+                <% if (canEdit) { %>
+    <details class="consent-card" style="margin-bottom: 20px;">
+        <summary style="cursor: pointer; font-weight: 600;">
+            + Create Consent Record
+        </summary>
+
+        <form action="/admin/stories/consents/create"
+              method="POST"
+              style="margin-top: 20px;">
+
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>Field Entry</label>
+                    <select name="entry_id" required>
+                        <option value="">Select field entry</option>
+
+                        <% entries.forEach(entry => { %>
+                            <option value="<%= entry.entry_id %>">
+                                <%= entry.project_name %> -
+                                <%= dateLabel(entry.observed_at) %>
+                            </option>
+                        <% }); %>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Subject Reference</label>
+                    <input type="text"
+                           name="subject_reference"
+                           placeholder="Anonymous beneficiary ID"
+                           maxlength="120"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label>Consent Scope</label>
+                    <select name="scope" required>
+                        <option value="">Select scope</option>
+                        <option value="story">Story publication</option>
+                        <option value="photo">Photo publication</option>
+                        <option value="story and photo">Story and photo publication</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Age Group</label>
+                    <select name="is_minor" required>
+                        <option value="">Select age group</option>
+                        <option value="false">Adult</option>
+                        <option value="true">Minor</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Guardian Reference (if minor)</label>
+                    <input type="text"
+                           name="guardian_reference"
+                           maxlength="120"
+                           placeholder="Guardian reference ID">
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="guardian_authorized">
+                        Guardian authorization obtained
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="granted">
+                        Consent granted
+                    </label>
+                </div>
+
+            </div>
+
+            <button type="submit" class="admin-button">
+                Create Consent Record
+            </button>
+
+        </form>
+    </details>
+<% } %>
+
                 <div class="consent-header">
                     <h2>Consent Records</h2>
                 </div>
@@ -244,6 +332,77 @@
                                     : 'Adult' %>
                         </p>
 
+<% if (canEdit && !consent.withdrawn_at) { %>
+    <details style="margin-top: 20px;">
+        <summary style="cursor: pointer; font-weight: 600;">
+            Edit / Verify Consent
+        </summary>
+
+        <form action="/admin/stories/consents/<%= consent.consent_id %>/update"
+              method="POST"
+              style="margin-top: 15px;">
+
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>Age Group</label>
+                    <select name="is_minor" required>
+                        <option value="">Select age group</option>
+                        <option value="false" <%= consent.is_minor === false ? 'selected' : '' %>>
+                            Adult
+                        </option>
+                        <option value="true" <%= consent.is_minor === true ? 'selected' : '' %>>
+                            Minor
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Guardian Reference</label>
+                    <input type="text"
+                           name="guardian_reference"
+                           maxlength="120"
+                           value="<%= consent.guardian_reference || '' %>">
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox"
+                               name="guardian_authorized"
+                               <%= consent.guardian_authorized ? 'checked' : '' %>>
+                        Guardian authorization obtained
+                    </label>
+                </div>
+
+            </div>
+
+            <button type="submit" class="admin-button">
+                Save Verification
+            </button>
+
+        </form>
+    </details>
+<% } %>
+
+                        <% if (canEdit && consent.granted && !consent.withdrawn_at) { %>
+                        <form action="/admin/stories/consents/<%= consent.consent_id %>/withdraw"
+                              method="POST"
+                              style="margin-top: 20px;"
+                              onsubmit="return confirm('Are you sure you want to withdraw this consent?');">
+
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                            <button type="submit"
+                                    class="admin-button"
+                                    style="background: #a83232; color: white;">
+                                Withdraw Consent
+                            </button>
+
+                        </form>
+<%                     } %>
+
                         <% if (consent.is_minor === true) { %>
 
                             <p>
@@ -298,11 +457,13 @@
                             ));
 
                         const permissionsVerified =
-                            linkedConsents.length > 0 &&
-                            linkedConsents.every(
-                                consent => consent &&
-                                    verifiedConsent(consent)
-                            );
+    linkedConsents.length > 0 &&
+    linkedConsents.every(
+        consent => consent &&
+            verifiedConsent(consent) &&
+            consent.entry_id === photo.entry_id &&
+            ['photo', 'story and photo'].includes(consent.scope)
+    );
                     %>
 
                     <div class="consent-card">
@@ -343,7 +504,49 @@
                             <strong>Linked Consent Records:</strong>
                             <%= linkedConsents.length %>
                         </p>
+                        <% if (canEdit) { %>
+    <details style="margin-top: 15px;">
+        <summary style="cursor: pointer; font-weight: 600;">
+            + Link Consent
+        </summary>
 
+        <form action="/admin/stories/photos/<%= photo.photo_id %>/consent"
+              method="POST"
+              style="margin-top: 15px;">
+
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <div class="form-group">
+                <label>Verified Photo Consent</label>
+
+                <select name="consent_id" required>
+                    <option value="">Select consent record</option>
+
+                    <% consents.filter(c =>
+                        c.entry_id === photo.entry_id &&
+                        verifiedConsent(c) &&
+                        ['photo', 'story and photo'].includes(c.scope) &&
+                        !photoConsents.some(pc =>
+                            pc.photo_id === photo.photo_id &&
+                            pc.consent_id === c.consent_id
+                        )
+                    ).forEach(c => { %>
+
+                        <option value="<%= c.consent_id %>">
+                            <%= c.subject_reference %>
+                        </option>
+
+                    <% }); %>
+                </select>
+            </div>
+
+            <button type="submit" class="admin-button">
+                Link Consent
+            </button>
+
+        </form>
+    </details>
+<% } %>
                     </div>
 
                 <% }); %>
@@ -351,6 +554,61 @@
             </section>
 
             <section id="stories" class="admin-panel">
+                <% if (canEdit) { %>
+    <details class="consent-card" style="margin-bottom: 20px;">
+        <summary style="cursor: pointer; font-weight: 600;">
+            + Create Story
+        </summary>
+
+        <form action="/admin/stories/create"
+              method="POST"
+              style="margin-top: 20px;">
+
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <div class="form-group">
+                <label>Story Title</label>
+                <input type="text"
+                       name="title"
+                       maxlength="200"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label>Story Content</label>
+                <textarea name="body"
+                          rows="6"
+                          placeholder="Write the beneficiary story..."
+                          required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Verified Story Consent</label>
+
+                <select name="consent_id" required>
+                    <option value="">Select consent record</option>
+
+                    <% consents.filter(consent =>
+                        verifiedConsent(consent) &&
+                        ['story', 'story and photo'].includes(consent.scope)
+                    ).forEach(consent => { %>
+
+                        <option value="<%= consent.consent_id %>">
+                            <%= consent.subject_reference %> -
+                            <%= consent.project_name %>
+                        </option>
+
+                    <% }); %>
+                </select>
+            </div>
+
+            <button type="submit" class="admin-button">
+                Save Story as Draft
+            </button>
+
+        </form>
+    </details>
+<% } %>
 
                 <h2>Beneficiary Stories</h2>
 
@@ -363,6 +621,70 @@
                 <% } %>
 
                 <% stories.forEach(story => { %>
+                    <% if (canEdit && story.latestVersion) { %>
+    <details class="consent-card" style="margin-bottom: 15px;">
+        <summary style="cursor: pointer; font-weight: 600;">
+            Edit Story — <%= story.title %>
+        </summary>
+
+        <form action="/admin/stories/<%= story.page_id %>/save"
+              method="POST"
+              style="margin-top: 20px;">
+
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <div class="form-group">
+                <label>Story Title</label>
+                <input type="text"
+                       name="title"
+                       maxlength="200"
+                       value="<%= story.title %>"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label>Story Content</label>
+                <textarea name="body"
+                          rows="6"
+                          required><%= story.latestVersion.body %></textarea>
+            </div>
+
+            <p>
+                <strong>Current Version:</strong>
+                <%= story.latestVersion.version_no %>
+            </p>
+
+            <p>
+                <strong>Consent Status:</strong>
+                <%= story.linkedConsents.length > 0 &&
+                    story.linkedConsents.every(c =>
+                        verifiedConsent(c) &&
+                        ['story', 'story and photo'].includes(c.scope)
+                    )
+                    ? 'Verified'
+                    : 'Invalid or Withdrawn' %>
+            </p>
+
+            <button type="submit"
+                    name="action"
+                    value="draft"
+                    class="admin-button">
+                Save Draft
+            </button>
+
+            <button type="submit"
+                    name="action"
+                    value="publish"
+                    class="admin-button"
+                    style="background: #285b49; color: white;"
+                    onclick="return confirm('Publish this story?');">
+                Publish Story
+            </button>
+
+        </form>
+    </details>
+<% } %>
+
 
                     <div class="consent-card">
 

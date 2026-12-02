@@ -2022,6 +2022,396 @@ router.get('/university', async (req, res, next) => {
 
 // STORIES & CONSENT MANAGEMENT
 
+router.post('/stories/consents/create', canEdit, async (req, res, next) => {
+    try {
+        const {
+            entry_id,
+            subject_reference,
+            scope,
+            granted,
+            is_minor,
+            guardian_reference,
+            guardian_authorized
+        } = req.body;
+
+        const subject = clean(subject_reference);
+        const consentScope = clean(scope);
+        const guardian = clean(guardian_reference);
+
+        if (!entry_id || !subject || !consentScope) {
+            return res.status(400).send('Missing required consent information.');
+        }
+
+        if (!['true', 'false'].includes(is_minor)) {
+            return res.status(400).send('Select an age group.');
+        }
+
+        const minor = is_minor === 'true';
+        const permissionGranted = granted === 'on';
+        const guardianApproved = guardian_authorized === 'on';
+
+        if (minor && permissionGranted && (!guardian || !guardianApproved)) {
+            return res.status(400).send('Guardian authorization is required for minors.');
+        }
+
+        const entry = await table('field_entries')
+            .where('entry_id', entry_id)
+            .first();
+
+        if (!entry) {
+            return res.status(400).send('Invalid field entry.');
+        }
+
+        const [consent] = await table('consents')
+            .insert({
+                entry_id,
+                subject_reference: subject,
+                scope: consentScope,
+                granted: permissionGranted,
+                recorded_at: new Date(),
+                is_minor: minor,
+                guardian_reference: minor ? guardian || null : null,
+                guardian_authorized: minor && guardianApproved
+            })
+            .returning('consent_id');
+
+        await audit(
+            req,
+            'create',
+            'consent',
+            consent.consent_id,
+            { granted: permissionGranted }
+        );
+
+        res.redirect('/admin/stories#consents');
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post('/stories/consents/:id/withdraw', canEdit, async (req, res, next) => {
+    try {
+        const consentId = req.params.id;
+
+        const updated = await table('consents')
+            .where('consent_id', consentId)
+            .whereNull('withdrawn_at')
+            .update({
+                granted: false,
+                withdrawn_at: new Date()
+            });
+
+        if (!updated) {
+            return res.status(400).send(
+                'Consent not found or already withdrawn.'
+            );
+        }
+
+const affectedVersions = await db('src.content_consents as cc')
+    .join(
+        'src.content_versions as cv',
+        'cc.version_id',
+        'cv.version_id'
+    )
+    .where('cc.consent_id', consentId)
+    .distinct('cv.page_id');
+
+const affectedPageIds = affectedVersions.map(
+    version => version.page_id
+);
+
+if (affectedPageIds.length > 0) {
+    await table('content_pages')
+        .whereIn('page_id', affectedPageIds)
+        .update({
+            status: 'draft'
+        });
+}
+
+        await audit(
+            req,
+            'withdraw',
+            'consent',
+            consentId,
+            { granted: false }
+        );
+
+        res.redirect('/admin/stories#consents');
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post('/stories/consents/:id/update', canEdit, async (req, res, next) => {
+    try {
+        const consentId = req.params.id;
+        const {
+            is_minor,
+            guardian_reference,
+            guardian_authorized
+        } = req.body;
+
+        if (!['true', 'false'].includes(is_minor)) {
+            return res.status(400).send('Select an age group.');
+        }
+
+        const minor = is_minor === 'true';
+        const guardian = clean(guardian_reference);
+        const guardianApproved = guardian_authorized === 'on';
+
+        if (minor && (!guardian || !guardianApproved)) {
+            return res.status(400).send(
+                'Guardian authorization is required for minors.'
+            );
+        }
+
+        const updated = await table('consents')
+            .where('consent_id', consentId)
+            .whereNull('withdrawn_at')
+            .update({
+                is_minor: minor,
+                guardian_reference: minor ? guardian : null,
+                guardian_authorized: minor && guardianApproved
+            });
+
+        if (!updated) {
+            return res.status(400).send(
+                'Consent not found or already withdrawn.'
+            );
+        }
+
+        await audit(
+            req,
+            'update',
+            'consent',
+            consentId,
+            { is_minor: minor }
+        );
+
+        res.redirect('/admin/stories#consents');
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post('/stories/create', canEdit, async (req, res, next) => {
+    try {
+        const title = clean(req.body.title);
+        const body = clean(req.body.body);
+        const consentId = clean(req.body.consent_id);
+
+        if (!title || !body || !consentId || title.length > 200) {
+            return res.status(400).send('Invalid story information.');
+        }
+
+        const pageId = await db.transaction(async trx => {
+            const consent = await trx('src.consents')
+                .where('consent_id', consentId)
+                .forUpdate()
+                .first();
+
+            if (!consent ||
+                !consent.granted ||
+                consent.withdrawn_at ||
+                !['story', 'story and photo'].includes(consent.scope) ||
+                !(consent.is_minor === false ||
+                    (consent.is_minor === true &&
+                     consent.guardian_authorized &&
+                     consent.guardian_reference))) {
+
+                const error = new Error('Valid story consent is required.');
+                error.status = 400;
+                throw error;
+            }
+
+            const entry = await trx('src.field_entries')
+                .where('entry_id', consent.entry_id)
+                .first();
+
+            const slug = 'story-' + require('crypto').randomUUID();
+
+            const [page] = await trx('src.content_pages')
+                .insert({
+                    slug,
+                    title,
+                    project_id: entry.project_id,
+                    status: 'draft'
+                })
+                .returning('page_id');
+
+            const [version] = await trx('src.content_versions')
+                .insert({
+                    page_id: page.page_id,
+                    user_id: req.session.user.id,
+                    version_no: 1,
+                    body,
+                    created_at: new Date()
+                })
+                .returning('version_id');
+
+            await trx('src.content_consents')
+                .insert({
+                    version_id: version.version_id,
+                    consent_id: consentId
+                });
+
+            return page.page_id;
+        });
+
+        await audit(req, 'create', 'story', pageId, { title });
+
+        res.redirect('/admin/stories#stories');
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post('/stories/:id/save', canEdit, async (req, res, next) => {
+    try {
+        const title = clean(req.body.title);
+        const body = clean(req.body.body);
+        const action = req.body.action;
+
+        if (!title || title.length > 200 || !body ||
+            !['draft', 'publish'].includes(action)) {
+            return res.status(400).send('Invalid story information.');
+        }
+
+        await db.transaction(async trx => {
+            const story = await trx('src.content_pages')
+                .where('page_id', req.params.id)
+                .where('slug', 'like', 'story-%')
+                .forUpdate()
+                .first();
+
+            if (!story) {
+                throw new Error('Story not found.');
+            }
+
+            const latest = await trx('src.content_versions')
+                .where('page_id', story.page_id)
+                .orderBy('version_no', 'desc')
+                .first();
+
+            const consents = await trx('src.content_consents as cc')
+                .join('src.consents as c', 'cc.consent_id', 'c.consent_id')
+                .where('cc.version_id', latest.version_id)
+                .select('c.*')
+                .forUpdate();
+
+            const validConsent = consents.length > 0 &&
+                consents.every(c =>
+                    c.granted &&
+                    !c.withdrawn_at &&
+                    ['story', 'story and photo'].includes(c.scope) &&
+                    (
+                        c.is_minor === false ||
+                        (
+                            c.is_minor === true &&
+                            c.guardian_authorized &&
+                            c.guardian_reference
+                        )
+                    )
+                );
+
+            if (action === 'publish' && !validConsent) {
+                const error = new Error(
+                    'Cannot publish without valid beneficiary consent.'
+                );
+                error.status = 400;
+                throw error;
+            }
+
+            const [version] = await trx('src.content_versions')
+                .insert({
+                    page_id: story.page_id,
+                    user_id: req.session.user.id,
+                    version_no: latest.version_no + 1,
+                    body,
+                    created_at: new Date(),
+                    published_at: action === 'publish' ? new Date() : null
+                })
+                .returning('version_id');
+
+            for (const consent of consents) {
+                await trx('src.content_consents').insert({
+                    version_id: version.version_id,
+                    consent_id: consent.consent_id
+                });
+            }
+
+            await trx('src.content_pages')
+                .where('page_id', story.page_id)
+                .update({
+                    title,
+                    status: action === 'publish' ? 'published' : 'draft'
+                });
+        });
+
+        await audit(req, action, 'story', req.params.id, { title });
+
+        res.redirect('/admin/stories#stories');
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post('/stories/photos/:id/consent', canEdit, async (req, res, next) => {
+    try {
+        const photoId = req.params.id;
+        const consentId = clean(req.body.consent_id);
+
+        await db.transaction(async trx => {
+            const photo = await trx('src.photos')
+                .where('photo_id', photoId)
+                .forUpdate()
+                .first();
+
+            const consent = await trx('src.consents')
+                .where('consent_id', consentId)
+                .forUpdate()
+                .first();
+
+            if (!photo || !consent ||
+                photo.entry_id !== consent.entry_id ||
+                !consent.granted ||
+                consent.withdrawn_at ||
+                !['photo', 'story and photo'].includes(consent.scope) ||
+                !(consent.is_minor === false ||
+                    (consent.is_minor === true &&
+                     consent.guardian_authorized &&
+                     consent.guardian_reference))) {
+
+                const error = new Error('Valid photo consent is required.');
+                error.status = 400;
+                throw error;
+            }
+
+            const existing = await trx('src.photo_consents')
+                .where({
+                    photo_id: photoId,
+                    consent_id: consentId
+                })
+                .first();
+
+            if (!existing) {
+                await trx('src.photo_consents').insert({
+                    photo_id: photoId,
+                    consent_id: consentId
+                });
+            }
+        });
+
+        await audit(req, 'link', 'photo', photoId, {
+            consent_id: consentId
+        });
+
+        res.redirect('/admin/stories#photos');
+    } catch (err) {
+        next(err);
+    }
+});
+
 router.get('/stories', async (req, res, next) => {
     try {
         const consents = await db('src.consents as c')
@@ -2060,8 +2450,22 @@ router.get('/stories', async (req, res, next) => {
             .orderBy('e.observed_at', 'desc');
 
         const stories = await db('src.content_pages')
-            .where('slug', 'like', 'story-%')
-            .orderBy('title');
+    .where('slug', 'like', 'story-%')
+    .orderBy('title');
+
+for (const story of stories) {
+    story.latestVersion = await table('content_versions')
+        .where('page_id', story.page_id)
+        .orderBy('version_no', 'desc')
+        .first();
+
+    story.linkedConsents = story.latestVersion
+        ? await db('src.content_consents as cc')
+            .join('src.consents as c', 'cc.consent_id', 'c.consent_id')
+            .where('cc.version_id', story.latestVersion.version_id)
+            .select('c.*')
+        : [];
+}
 
         res.render('admin/stories', {
             title: 'Stories & Consent Management',
