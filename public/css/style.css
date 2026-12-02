@@ -1351,3 +1351,1102 @@ th {
     margin-top: 32px;
 }
 /* Centers the shared partnership inquiry button. */
+
+
+/* =========================================
+   UNIVERSITY PROJECT BOARD
+   ========================================= */
+
+   .board-back {
+    display: inline-block;
+    margin-bottom: 24px;
+}
+/* Adds spacing below the university partnerships link. */
+
+
+.intro-layout {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 64px;
+    align-items: center;
+}
+/* Balances the introduction and participation panel. */
+
+
+.board-intro h1 {
+    font-size: clamp(38px, 4.8vw, 68px);
+    margin-top: 12px;
+    max-width: 950px;
+}
+
+
+.board-intro p {
+    max-width: 720px;
+}
+/* Keeps the introduction readable. */
+
+
+/* TWO WAYS TO GET INVOLVED */
+
+.board-paths {
+    background-color: #e5eae1;
+    padding: 32px;
+}
+/* Uses our existing soft sage color. */
+
+
+.board-paths h3 {
+    font-size: 23px;
+    margin-bottom: 22px;
+}
+
+
+.board-path {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 16px;
+    padding: 18px 0;
+}
+/* Places each icon next to its description. */
+
+
+.board-path + .board-path {
+    border-top: 1px solid #c5cec3;
+}
+/* Separates the two participation options. */
+
+
+.board-path svg {
+    width: 28px;
+    height: 28px;
+    color: var(--accent);
+}
+/* Matches the icons to our terracotta color. */
+
+
+.board-path h4 {
+    margin: 0 0 6px;
+    font-size: 17px;
+}
+
+
+.board-path p {
+    font-size: 15px;
+    margin: 0 0 8px;
+}
+
+
+.board-path a {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+
+.board-path a:hover {
+    text-decoration: underline;
+}
+
+
+/* AVAILABLE PROJECT CARDS */
+
+.board-count {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 24px;
+}
+
+
+.board-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 24px;
+}
+/* Displays two project cards per row. */
+
+
+.board-card {
+    border: 1px solid var(--line);
+    background-color: #ffffff;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+/* Creates clean and consistently sized project cards. */
+
+
+.board-card h3 {
+    font-size: 24px;
+    margin-top: 12px;
+}
+
+
+.board-card .button {
+    margin-top: auto;
+}
+/* Aligns project buttons at the bottom of the cards. */
+
+
+.board-meta {
+    font-size: 14px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    margin-top: auto;
+    margin-bottom: 20px;
+    width: 100%;
+}
+/* Separates the project details from its description. */
+
+
+.board-meta p {
+    margin-bottom: 8px;
+}
+
+
+/* EMPTY AND ERROR STATES */
+
+.board-state {
+    border: 1px solid var(--line);
+    padding: 32px;
+    background-color: var(--paper);
+    margin-top: 24px;
+}
+/* Provides a clear message when projects are unavailable. */
+
+
+.board-state .button {
+    margin: 4px 8px 4px 0;
+}
+
+
+/* PAGE NAVIGATION */
+
+#opportunities,
+#new-idea {
+    scroll-margin-top: 110px;
+}
+/* Prevents the sticky navigation from covering section headings. */
+
+
+/* MOBILE RESPONSIVE DESIGN */
+
+@media (max-width: 760px) {
+
+    .intro-layout {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .board-paths {
+        padding: 24px;
+    }
+
+    .board-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .board-card {
+        padding: 22px;
+    }
+
+    .board-state {
+        padding: 24px;
+    }
+
+}
+/* Stacks the introduction and project cards on mobile devices. */
+
+
+
+/* =========================================
+   IMPACT MAP PAGE
+   ========================================= */
+
+
+/* INTRODUCTION PANEL */
+
+.map-guide {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 16px;
+    padding: 16px 0;
+}
+
+.map-guide + .map-guide {
+    border-top: 1px solid #c5cec3;
+}
+
+.map-guide span {
+    color: var(--accent);
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.map-guide h4 {
+    margin: 0 0 6px;
+    font-size: 17px;
+}
+
+.map-guide p {
+    margin: 0;
+    font-size: 15px;
+}
+
+
+/* PROGRAM FILTERS */
+
+.map-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 28px 0 24px;
+}
+
+.map-filter {
+    background-color: var(--paper);
+    color: var(--ink);
+    border: 1px solid #c9cec5;
+    padding: 12px 20px;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s,
+                color 0.2s;
+}
+
+.map-filter:hover:not(:disabled) {
+    background-color: #e5eae1;
+    border-color: #263c36;
+}
+
+.map-filter.active,
+.map-filter.active:hover {
+    background-color: #263c36;
+    border-color: #263c36;
+    color: #ffffff;
+}
+
+.map-filter:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.map-filter:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+
+/* INTERACTIVE MAP */
+
+#impactMap {
+    width: 100%;
+    height: 500px;
+    border: 1px solid #c9cec5;
+    background-color: #e4ebe8;
+    z-index: 1;
+}
+
+#impactMap[hidden],
+#mapFallback[hidden] {
+    display: none;
+}
+
+
+/* MAP FALLBACK */
+
+.map-fallback {
+    background-color: #e5eae1;
+    border: 1px solid #c5cec3;
+    padding: 40px 24px;
+    text-align: center;
+}
+
+.map-fallback p {
+    max-width: 620px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+
+/* MAP LEGEND */
+
+.map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 28px;
+    padding: 20px 0;
+}
+
+.map-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.legend-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+.education-dot {
+    background-color: #9b462e;
+}
+
+.water-dot {
+    background-color: #2878a0;
+}
+
+.jobs-dot {
+    background-color: #263c36;
+}
+
+#projectCount {
+    text-align: center;
+    font-weight: 600;
+    font-size: 14px;
+    color: #263c36;
+}
+
+.map-privacy-note {
+    text-align: center;
+    font-size: 13px;
+    color: #59605a;
+    max-width: 760px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+
+/* PROJECT CARDS */
+
+#projectList {
+    margin-top: 28px;
+}
+
+.impact-project-card {
+    background-color: #ffffff;
+    border: 1px solid #d9d5c9;
+    display: flex;
+    flex-direction: column;
+}
+
+.impact-project-card img {
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+}
+
+.impact-project-card .pad {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.impact-project-card .button {
+    align-self: flex-start;
+    margin-top: auto;
+}
+
+.project-location {
+    color: #59605a;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+
+/* EMPTY AND ERROR STATES */
+
+.map-list-notice {
+    grid-column: 1 / -1;
+    padding: 32px;
+    background-color: #ffffff;
+    border: 1px solid #d9d5c9;
+}
+
+.map-list-notice h3 {
+    margin-top: 0;
+}
+
+
+/* MAP POPUPS */
+
+.impact-popup {
+    min-width: 180px;
+    max-width: 280px;
+}
+
+.impact-popup .label {
+    color: var(--accent);
+    font-size: 11px;
+    margin-bottom: 8px;
+}
+
+.impact-popup strong {
+    font-size: 16px;
+    color: #263c36;
+}
+
+.impact-popup p {
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 8px 0;
+}
+
+
+/* ANCHOR NAVIGATION */
+
+#map-section,
+#community-projects,
+#impactMap {
+    scroll-margin-top: 110px;
+}
+
+
+/* MOBILE RESPONSIVE DESIGN */
+
+@media (max-width: 760px) {
+
+    #impactMap {
+        height: 380px;
+    }
+
+    .map-filters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .map-filter {
+        padding: 12px 8px;
+        font-size: 13px;
+    }
+
+    .map-legend {
+        justify-content: flex-start;
+        gap: 12px;
+    }
+
+    .map-legend span {
+        font-size: 12px;
+    }
+
+    .impact-project-card img {
+        height: 220px;
+    }
+
+    .map-list-notice {
+        padding: 24px;
+    }
+
+}
+
+
+/* =========================================
+   CONTACT US — VERSION 4
+   ========================================= */
+
+
+/* PAGE INTRODUCTION */
+
+.contact-intro {
+    text-align: center;
+    padding-top: 48px;
+    padding-bottom: 32px;
+}
+
+.contact-intro h1 {
+    max-width: 950px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.contact-intro p {
+    max-width: 680px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+
+/* MAIN CONTACT PANEL */
+
+.contact-main {
+    padding-top: 0;
+    padding-bottom: 48px;
+}
+
+.contact-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+    align-items: stretch;
+    background-color: #ffffff;
+    border: 1px solid #d9d5c9;
+}
+
+/* Both columns belong to one connected panel. */
+
+
+/* LEFT SIDE */
+
+.contact-sidebar {
+    display: flex;
+    flex-direction: column;
+    background-color: #263c36;
+    color: #ffffff;
+    min-width: 0;
+}
+
+.contact-sidebar > img {
+    display: block;
+    width: 100%;
+    height: 235px;
+    object-fit: cover;
+}
+
+.contact-sidebar-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 30px;
+}
+
+.contact-sidebar .label {
+    color: #e8b85d;
+}
+
+.contact-sidebar h2 {
+    font-size: clamp(26px, 2.5vw, 36px);
+    line-height: 1.2;
+    color: #ffffff;
+    margin-bottom: 16px;
+}
+
+.contact-sidebar p {
+    color: #e5eae1;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.contact-next {
+    border-top: 1px solid #627d70;
+    padding-top: 20px;
+    margin-top: 16px;
+}
+
+.contact-next h3 {
+    color: #ffffff;
+    font-size: 18px;
+    margin-bottom: 20px;
+}
+
+.contact-next-item {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.contact-next-item > span {
+    font-size: 21px;
+    font-weight: 600;
+    color: #e8b85d;
+}
+
+.contact-next-item h4 {
+    font-size: 15px;
+    color: #ffffff;
+    margin: 0 0 4px;
+}
+
+.contact-next-item p {
+    font-size: 13px;
+    margin: 0;
+}
+
+
+/* PRIVACY INFORMATION */
+
+.contact-privacy {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border-top: 1px solid #627d70;
+    padding-top: 20px;
+    margin-top: auto;
+}
+
+.contact-privacy svg {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    color: #e8b85d;
+}
+
+.contact-privacy h4 {
+    color: #ffffff;
+    font-size: 15px;
+    margin: 0 0 6px;
+}
+
+.contact-privacy p {
+    font-size: 13px;
+    margin: 0;
+}
+
+
+/* RIGHT SIDE */
+
+.contact-form-panel {
+    min-width: 0;
+    padding: clamp(24px, 4vw, 48px);
+    display: flex;
+    flex-direction: column;
+}
+
+.contact-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.contact-page [hidden] {
+    display: none !important;
+}
+
+
+/* PROGRESS INDICATOR */
+
+.contact-progress {
+    margin-bottom: 30px;
+}
+
+.contact-progress-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.contact-progress-top .label {
+    margin: 0;
+}
+
+#stepCount {
+    color: #59605a;
+    font-size: 13px;
+}
+
+.contact-progress-bars,
+.contact-progress-labels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.progress-segment {
+    height: 4px;
+    border-radius: 4px;
+    background-color: #eae5d9;
+}
+
+.progress-segment.active {
+    background-color: #9b462e;
+}
+
+.contact-progress-labels {
+    margin-top: 10px;
+}
+
+.contact-progress-labels span {
+    font-size: 12px;
+    color: #59605a;
+}
+
+.contact-progress-labels span.active {
+    color: #9b462e;
+    font-weight: 600;
+}
+
+
+/* FORM STEPS */
+
+.contact-step {
+    flex: 1;
+    padding: 0;
+    background-color: transparent;
+}
+
+.contact-step h2 {
+    font-size: clamp(25px, 2.5vw, 34px);
+    color: #263c36;
+    margin-top: 0;
+    margin-bottom: 12px;
+}
+
+.contact-hint {
+    color: #59605a;
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+
+.contact-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.contact-field {
+    min-width: 0;
+    margin-bottom: 18px;
+}
+
+.contact-field label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #263c36;
+    margin-bottom: 8px;
+}
+
+
+/* INPUT FIELDS */
+
+.contact-field input,
+.contact-field select,
+.contact-field textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    background-color: #ffffff;
+    border: 1px solid #c9cec5;
+    border-radius: 2px;
+    padding: 12px;
+    font: inherit;
+    font-size: 16px;
+    color: var(--ink);
+}
+
+.contact-field textarea {
+    resize: vertical;
+    min-height: 130px;
+}
+
+.contact-field input:focus,
+.contact-field select:focus,
+.contact-field textarea:focus {
+    border-color: #9b462e;
+    outline: 2px solid #9b462e;
+    outline-offset: 2px;
+}
+
+
+/* CHECKBOXES */
+
+.contact-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    cursor: pointer;
+    margin-bottom: 16px;
+}
+
+.contact-check input,
+.contact-pillar input {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin: 2px 0 0;
+    accent-color: #9b462e;
+}
+
+#organizationFields {
+    margin-top: 16px;
+}
+
+
+/* PILLAR SELECTION CARDS */
+
+.contact-fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0 0 20px;
+    min-width: 0;
+}
+
+.contact-fieldset legend {
+    font-size: 14px;
+    font-weight: 600;
+    color: #263c36;
+    margin-bottom: 12px;
+}
+
+.contact-pillar-options {
+    display: grid;
+    gap: 8px;
+}
+
+.contact-pillar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid #d9d5c9;
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.contact-pillar:hover {
+    background-color: #f9f6ee;
+}
+
+.contact-pillar:has(input:checked) {
+    background-color: #e5eae1;
+    border-color: #627d70;
+}
+
+.contact-pillar input {
+    margin-left: auto;
+}
+
+.pillar-number {
+    color: #9b462e;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+
+/* INQUIRY SUMMARY */
+
+.contact-summary {
+    background-color: #f9f6ee;
+    border: 1px solid #d9d5c9;
+    padding: 18px;
+    margin-bottom: 22px;
+}
+
+.contact-summary-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.contact-summary p {
+    font-size: 14px;
+    margin: 4px 0;
+    color: #59605a;
+}
+
+.contact-summary button {
+    border: 0;
+    background: transparent;
+    color: #9b462e;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.contact-project-note {
+    padding: 12px;
+    background-color: #e5eae1;
+    margin-bottom: 16px;
+    font-size: 14px;
+}
+
+
+/* FORM NAVIGATION */
+
+.contact-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid #d9d5c9;
+    padding-top: 20px;
+    margin-top: auto;
+}
+
+.contact-action-space {
+    flex: 1;
+}
+
+.contact-button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 13px 22px;
+    border: 1px solid #263c36;
+    cursor: pointer;
+}
+
+.contact-button.primary {
+    background-color: #9b462e;
+    border-color: #9b462e;
+    color: #ffffff;
+}
+
+.contact-button.secondary {
+    background-color: transparent;
+    color: #263c36;
+}
+
+.contact-button:hover:not(:disabled) {
+    background-color: #803923;
+    border-color: #803923;
+    color: #ffffff;
+}
+
+.contact-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.contact-page button:focus-visible,
+.contact-page a:focus-visible,
+.contact-page input[type="checkbox"]:focus-visible {
+    outline: 2px solid #9b462e;
+    outline-offset: 4px;
+}
+
+
+/* ERROR AND SUCCESS MESSAGES */
+
+.contact-error {
+    background-color: #f9eee9;
+    border-left: 4px solid #9b462e;
+    color: #803923;
+    padding: 16px;
+    margin-bottom: 24px;
+}
+
+.contact-success {
+    background-color: #e5eae1;
+    padding: 24px;
+}
+
+
+/* COMPACT RESOURCE SECTION */
+
+.contact-resources {
+    background-color: #e5eae1;
+    text-align: center;
+}
+
+.contact-resources .wrap {
+    padding-top: 28px;
+    padding-bottom: 28px;
+}
+
+.contact-resources h3 {
+    color: #263c36;
+    font-size: 18px;
+    margin: 0 0 24px;
+}
+
+.contact-resource-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.contact-resource-grid a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    color: #263c36;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.contact-resource-grid svg {
+    width: 26px;
+    height: 26px;
+    color: #9b462e;
+}
+
+.contact-resource-grid a:hover {
+    color: #9b462e;
+    text-decoration: underline;
+}
+
+
+/* MOBILE RESPONSIVE DESIGN */
+
+@media (max-width: 760px) {
+
+    .contact-intro {
+        padding-top: 36px;
+        padding-bottom: 24px;
+    }
+
+    .contact-main {
+        padding-top: 0;
+        padding-bottom: 32px;
+    }
+
+    .contact-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .contact-form-panel {
+        grid-row: 1;
+        padding: 24px 20px;
+    }
+
+    /* The form appears before supporting information. */
+
+    .contact-sidebar {
+        grid-row: 2;
+    }
+
+    .contact-sidebar > img {
+        display: none;
+    }
+
+    .contact-sidebar-content {
+        padding: 24px;
+    }
+
+    .contact-sidebar h2 {
+        font-size: 25px;
+    }
+
+    .contact-fields-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .contact-progress-labels span {
+        font-size: 11px;
+    }
+
+    .contact-step h2 {
+        font-size: 26px;
+    }
+
+    .contact-resource-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .contact-resource-grid a {
+        flex-direction: row;
+        justify-content: center;
+    }
+
+    .contact-button {
+        padding: 12px 16px;
+    }
+
+}

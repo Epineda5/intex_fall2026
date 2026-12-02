@@ -15,7 +15,6 @@
 
     <link rel="stylesheet"
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <!-- Loads the map styling. -->
 
 </head>
 
@@ -27,47 +26,106 @@
 
         <!-- 1. PAGE INTRODUCTION -->
 
-        <section class="wrap">
+        <section class="wrap board-intro">
 
-            <div class="label">
-                Our impact / Solomon Islands
+            <div class="intro-layout">
+
+                <div>
+
+                    <div class="label">
+                        Our impact / Solomon Islands
+                    </div>
+
+                    <h1>See where change happens.</h1>
+
+                    <p>
+                        Explore the communities, projects and
+                        opportunities behind our mission in
+                        the Solomon Islands.
+                    </p>
+
+                    <a href="#map-section" class="button primary">
+                        Explore the map ↓
+                    </a>
+
+                </div>
+
+                <aside class="board-paths">
+
+                    <h3>Discover our impact</h3>
+
+                    <div class="map-guide">
+
+                        <span>01</span>
+
+                        <div>
+                            <h4>Explore project locations</h4>
+                            <p>Discover where our programs operate.</p>
+                        </div>
+
+                    </div>
+
+                    <div class="map-guide">
+
+                        <span>02</span>
+
+                        <div>
+                            <h4>Filter by our three pillars</h4>
+                            <p>Focus on the programs you care about.</p>
+                        </div>
+
+                    </div>
+
+                    <div class="map-guide">
+
+                        <span>03</span>
+
+                        <div>
+                            <h4>Discover project details</h4>
+                            <p>Select a marker to learn more.</p>
+                        </div>
+
+                    </div>
+
+                </aside>
+
             </div>
-
-            <h1>See where change happens.</h1>
-
-            <p>
-                Explore how Solomon Rise & Care supports
-                communities through education, basic human
-                needs, and job creation.
-            </p>
 
         </section>
 
 
         <!-- 2. IMPACT STATISTICS -->
 
-        <section class="numbers">
+        <section class="numbers center-impact">
 
-            <div class="wrap grid">
+            <div class="wrap">
 
-                <div>
-                    <strong>977</strong>
-                    <p>Children supported</p>
+                <div class="label">
+                    Our impact at a glance
                 </div>
 
-                <div>
-                    <strong>105</strong>
-                    <p>WASH stations</p>
-                </div>
+                <div class="grid">
 
-                <div>
-                    <strong>110</strong>
-                    <p>Local employees</p>
+                    <div>
+                        <strong>977</strong>
+                        <p>Children supported</p>
+                    </div>
+
+                    <div>
+                        <strong>105</strong>
+                        <p>WASH stations</p>
+                    </div>
+
+                    <div>
+                        <strong>110</strong>
+                        <p>Local employees</p>
+                    </div>
+
                 </div>
 
                 <small>
-                    Historical figures from the organization's
-                    kickoff presentation.
+                    Reported by Solomon Rise &amp; Care,
+                    November 2026.
                 </small>
 
             </div>
@@ -77,7 +135,7 @@
 
         <!-- 3. INTERACTIVE MAP -->
 
-        <section class="white">
+        <section class="white" id="map-section">
 
             <div class="wrap">
 
@@ -90,82 +148,124 @@
                 </h2>
 
                 <p>
-                    Select a program and click a map marker
-                    to learn more.
+                    Select a program and explore project locations.
+                    Click a marker to discover more about each project.
                 </p>
 
-                <div class="toolbar">
 
-                    <label for="programFilter">
-                        Filter by program:
-                    </label>
+                <!-- Program filter buttons -->
 
-                    <select id="programFilter">
+                <div class="map-filters"
+                     id="programFilters"
+                     role="group"
+                     aria-label="Filter projects by program">
 
-                        <option value="all">
-                            All programs
-                        </option>
+                    <button type="button"
+                            class="map-filter active"
+                            data-program="all"
+                            aria-pressed="true"
+                            disabled>
+                        All programs
+                    </button>
 
-                        <option value="education">
-                            Education
-                        </option>
+                    <button type="button"
+                            class="map-filter"
+                            data-program="education"
+                            aria-pressed="false"
+                            disabled>
+                        Education
+                    </button>
 
-                        <option value="water-shelter">
-                            Clean Water & Shelter
-                        </option>
+                    <button type="button"
+                            class="map-filter"
+                            data-program="water-shelter"
+                            aria-pressed="false"
+                            disabled>
+                        Clean Water &amp; Shelter
+                    </button>
 
-                        <option value="job-creation">
-                            Job Creation
-                        </option>
-
-                    </select>
+                    <button type="button"
+                            class="map-filter"
+                            data-program="job-creation"
+                            aria-pressed="false"
+                            disabled>
+                        Job Creation
+                    </button>
 
                 </div>
 
-                <br>
 
-                <div class="notice">
-                    This map displays approved project information
-                    from Solomon Rise & Care.
-                </div>
-
-                <br>
+                <!-- Leaflet map container -->
 
                 <div id="impactMap"
                      role="region"
-                     aria-label="Interactive impact map"
-                     style="height: 500px; width: 100%; z-index: 1;">
-                </div>
-                <!-- Leaflet displays the map inside this div. -->
-
-                <br>
-
-                <p id="projectCount" aria-live="polite"></p>
-
-                <div class="row" style="flex-wrap: wrap;">
-
-                    <span style="color: #9b462e;">
-                        ● Education
-                    </span>
-
-                    <span style="color: #2878a0;">
-                        ● Clean Water & Shelter
-                    </span>
-
-                    <span style="color: #263c36;">
-                        ● Job Creation
-                    </span>
+                     aria-label="Interactive impact map">
 
                 </div>
+
+
+                <!-- Fallback when the map cannot load -->
+
+                <div id="mapFallback"
+                     class="map-fallback"
+                     role="status"
+                     hidden>
+
+                    <h3>Interactive map unavailable</h3>
+
+                    <p>
+                        The map could not be loaded.
+                        You can still explore available project
+                        information in the list below.
+                    </p>
+
+                    <a href="#community-projects"
+                       class="button">
+                        Browse project information ↓
+                    </a>
+
+                </div>
+
+
+                <!-- Marker color legend -->
+
+                <div class="map-legend">
+
+                    <span>
+                        <i class="legend-dot education-dot"></i>
+                        Education
+                    </span>
+
+                    <span>
+                        <i class="legend-dot water-dot"></i>
+                        Clean Water &amp; Shelter
+                    </span>
+
+                    <span>
+                        <i class="legend-dot jobs-dot"></i>
+                        Job Creation
+                    </span>
+
+                </div>
+
+                <p id="projectCount" aria-live="polite">
+                    Loading projects...
+                </p>
+
+                <p class="map-privacy-note">
+                    Only approved project information is intended
+                    for public display. Sensitive personal locations
+                    should not be published.
+                </p>
 
             </div>
 
         </section>
 
 
-        <!-- 4. PROJECT CARDS -->
+        <!-- 4. COMMUNITY PROJECTS -->
 
-        <section class="wrap">
+        <section class="wrap" id="community-projects">
 
             <div class="label">
                 Community projects
@@ -173,8 +273,26 @@
 
             <h2>Explore our impact.</h2>
 
-            <div class="grid" id="projectList"></div>
-            <!-- JavaScript will generate project cards here. -->
+            <p>
+                Learn more about individual projects and the
+                communities behind our work.
+            </p>
+
+            <div class="grid partnership-grid"
+                 id="projectList">
+
+                <p>Loading project information...</p>
+
+            </div>
+
+            <!-- JavaScript generates project cards here. -->
+
+            <noscript>
+                <p>
+                    Please enable JavaScript to explore
+                    interactive project information.
+                </p>
+            </noscript>
 
         </section>
 
@@ -186,21 +304,21 @@
             <div class="wrap story">
 
                 <img src="/images/client-01.jpg"
-                     alt="Solomon Islands community"
+                     alt="Community members in the Solomon Islands"
                      loading="lazy">
 
                 <div>
 
                     <div class="label">
-                        Transparency and accountability
+                        Transparency &amp; accountability
                     </div>
 
                     <h2>Every contribution matters.</h2>
 
                     <p>
                         We believe supporters should be able
-                        to understand how their contributions
-                        make a difference.
+                        to understand how our work and resources
+                        support local communities.
                     </p>
 
                     <a href="/accountability"
@@ -217,22 +335,31 @@
 
         <!-- 6. GET INVOLVED -->
 
-        <section class="wrap">
+        <section class="final-cta">
 
-            <div class="label">
-                Be part of the change
+            <div class="wrap">
+
+                <div class="label">
+                    Be part of the change
+                </div>
+
+                <h2>Help us reach more communities.</h2>
+
+                <p>
+                    Discover how you can support our programs
+                    and contribute to lasting opportunities
+                    in the Solomon Islands.
+                </p>
+
+                <a href="/get-involved" class="button primary">
+                    Get involved →
+                </a>
+
+                <a href="/contact" class="button">
+                    Contact our team
+                </a>
+
             </div>
-
-            <h2>Help us reach more communities.</h2>
-
-            <p>
-                Discover how you can support our programs
-                and contribute to lasting opportunities.
-            </p>
-
-            <a href="/get-involved" class="button primary">
-                Get involved →
-            </a>
 
         </section>
 
@@ -240,12 +367,11 @@
 
     <%- include('../partials/footer') %>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    <script defer
+            src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
     </script>
-    <!-- Loads the Leaflet JavaScript library. -->
 
-    <script src="/js/impact-map.js"></script>
-    <!-- Loads our own map functionality. -->
+    <script defer src="/js/impact-map.js"></script>
 
 </body>
 

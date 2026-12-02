@@ -1,49 +1,29 @@
 
-// 1. Initialize the map.
+// 1. Connect to the HTML elements.
 
-const map = L.map('impactMap').setView([-9.2, 160.2], 7);
-// Centers the map on the Solomon Islands.
+const mapContainer = document.getElementById('impactMap');
 
-
-// 2. Load OpenStreetMap.
-
-L.tileLayer(
-    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }
-).addTo(map);
-
-// Loads the geographic map images.
-
-
-// 3. Store project data.
-
-let projects = [];
-
-// This array will hold records returned by our backend API.
-
-
-// 4. Create a marker group.
-
-const markerGroup = L.layerGroup().addTo(map);
-
-// Stores all project markers so we can update them.
-
-
-// 5. Connect to HTML elements.
-
-const programFilter = document.getElementById('programFilter');
+const mapFallback = document.getElementById('mapFallback');
 
 const projectList = document.getElementById('projectList');
 
 const projectCount = document.getElementById('projectCount');
 
-// These IDs come from impact-map.ejs.
+const filterButtons = document.querySelectorAll('.map-filter');
 
 
-// 6. Set program names and marker colors.
+// 2. Store project and map information.
+
+let projects = [];
+
+let selectedProgram = 'all';
+
+let map = null;
+
+let markerGroup = null;
+
+
+// 3. Define program names and colors.
 
 const programs = {
 
@@ -64,16 +44,138 @@ const programs = {
 
 };
 
-// Each program has a different marker color.
+
+// 4. Show a fallback if the map cannot load.
+
+function showMapFallback() {
+
+    if (map) {
+        map.remove();
+    }
+
+    map = null;
+
+    markerGroup = null;
+
+    mapContainer.hidden = true;
+
+    mapFallback.hidden = false;
+
+    document.querySelectorAll('.view-map-button')
+        .forEach(button => button.remove());
+
+}
+
+// Keeps the project list available without the map.
 
 
-// 7. Retrieve approved projects from our backend.
+// 5. Initialize Leaflet.
+
+function initializeMap() {
+
+    if (typeof L === 'undefined') {
+
+        showMapFallback();
+
+        return;
+
+    }
+
+    try {
+
+        map = L.map('impactMap', {
+            scrollWheelZoom: false
+        }).setView([-9.2, 160.2], 7);
+
+        // Centers the map on the Solomon Islands.
+        // Prevents accidental zooming while scrolling.
+
+        const tiles = L.tileLayer(
+            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            {
+                maxZoom: 19,
+                attribution:
+                    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }
+        );
+
+        let tileLoaded = false;
+
+        tiles.on('tileload', () => {
+
+            tileLoaded = true;
+
+        });
+
+        tiles.on('load', () => {
+
+            if (!tileLoaded) {
+
+                showMapFallback();
+
+            }
+
+        });
+
+        // Shows the fallback if the initial tiles all fail.
+
+        tiles.addTo(map);
+
+        markerGroup = L.layerGroup().addTo(map);
+
+    } catch (error) {
+
+        console.error('Map initialization failed:', error);
+
+        showMapFallback();
+
+    }
+
+}
+
+
+// 6. Validate geographic coordinates.
+
+function validCoordinates(project) {
+
+    if (project.latitude == null ||
+        project.longitude == null ||
+        String(project.latitude).trim() === '' ||
+        String(project.longitude).trim() === '') {
+
+        return false;
+
+    }
+
+    const latitude = Number(project.latitude);
+
+    const longitude = Number(project.longitude);
+
+    return Number.isFinite(latitude) &&
+           Number.isFinite(longitude) &&
+           latitude >= -90 &&
+           latitude <= 90 &&
+           longitude >= -180 &&
+           longitude <= 180;
+
+}
+
+// Prevents invalid coordinates from breaking Leaflet.
+
+
+// 7. Retrieve projects from the backend.
 
 async function loadProjects() {
 
     projectCount.textContent = 'Loading projects...';
 
-    programFilter.disabled = true;
+    projectList.replaceChildren();
+
+    filterButtons.forEach(button => {
+
+        button.disabled = true;
+
+    });
 
     try {
 
@@ -81,56 +183,41 @@ async function loadProjects() {
             cache: 'no-store'
         });
 
-        // Requests the latest project records from Express.
+        // Requests current project information from Express.
 
         if (!response.ok) {
 
-            throw new Error('Unable to load project records');
+            throw new Error('Unable to load project records.');
 
         }
 
         const data = await response.json();
 
-        // Converts the server response into JavaScript data.
-
         if (!Array.isArray(data)) {
 
-            throw new Error('Invalid project data');
+            throw new Error('Invalid project data.');
 
         }
 
         projects = data.filter(project => {
 
-            if (!project ||
-                project.latitude == null ||
-                project.longitude == null ||
-                String(project.latitude).trim() === '' ||
-                String(project.longitude).trim() === '') {
-
-                return false;
-
-            }
-
-            const latitude = Number(project.latitude);
-
-            const longitude = Number(project.longitude);
-
-            return Number.isFinite(latitude) &&
-                   Number.isFinite(longitude) &&
-                   latitude >= -90 &&
-                   latitude <= 90 &&
-                   longitude >= -180 &&
-                   longitude <= 180 &&
+            return project &&
+                   typeof project.title === 'string' &&
                    Object.hasOwn(programs, project.program);
 
         });
 
-        // Prevents invalid coordinates or programs
-        // from breaking the map.
+        // Keeps valid project records.
+        // Projects without GPS coordinates can still appear
+        // in the project list.
 
-        displayProjects(programFilter.value);
+        displayProjects();
 
-        programFilter.disabled = false;
+        filterButtons.forEach(button => {
+
+            button.disabled = false;
+
+        });
 
     } catch (error) {
 
@@ -138,12 +225,30 @@ async function loadProjects() {
 
         projects = [];
 
-        markerGroup.clearLayers();
+        if (markerGroup) {
+
+            markerGroup.clearLayers();
+
+        }
 
         projectList.replaceChildren();
 
         projectCount.textContent =
             'Project information is currently unavailable.';
+
+        const notice = document.createElement('div');
+
+        notice.className = 'map-list-notice';
+
+        const heading = document.createElement('h3');
+
+        heading.textContent =
+            'Unable to load project information.';
+
+        const message = document.createElement('p');
+
+        message.textContent =
+            'Please try again later or contact our team.';
 
         const retryButton = document.createElement('button');
 
@@ -155,25 +260,48 @@ async function loadProjects() {
 
         retryButton.addEventListener('click', loadProjects);
 
-        projectList.appendChild(retryButton);
+        notice.append(heading, message, retryButton);
 
-        // Shows an error and allows the visitor to retry.
+        projectList.appendChild(notice);
 
     }
 
 }
 
 
-// 8. Display projects and map markers.
+// 8. Create safe text elements.
 
-function displayProjects(selectedProgram) {
+function createText(tag, value, className) {
 
-    markerGroup.clearLayers();
+    const element = document.createElement(tag);
+
+    element.textContent = value || '';
+
+    if (className) {
+
+        element.className = className;
+
+    }
+
+    return element;
+
+}
+
+// Uses textContent instead of innerHTML to prevent
+// project descriptions from being interpreted as code.
+
+
+// 9. Display projects matching the selected program.
+
+function displayProjects() {
+
+    if (markerGroup) {
+
+        markerGroup.clearLayers();
+
+    }
 
     projectList.replaceChildren();
-
-    // Removes previous markers and project cards.
-
 
     const filteredProjects = projects.filter(project => {
 
@@ -182,193 +310,290 @@ function displayProjects(selectedProgram) {
 
     });
 
-    // Only keeps projects matching the selected program.
-
-
     projectCount.textContent =
-        filteredProjects.length + ' project(s) displayed';
+        filteredProjects.length +
+        (filteredProjects.length === 1
+            ? ' project displayed'
+            : ' projects displayed');
 
+
+    // Display the empty state.
 
     if (filteredProjects.length === 0) {
 
-        const message = document.createElement('p');
+        const notice = document.createElement('div');
 
-        message.textContent =
-            'No published projects are available for this program yet.';
+        notice.className = 'map-list-notice';
 
-        projectList.appendChild(message);
+        notice.append(
 
-        map.setView([-9.2, 160.2], 7);
+            createText('h3', 'No published projects yet.'),
+
+            createText(
+                'p',
+                'New project information will appear here when available.'
+            )
+
+        );
+
+        projectList.appendChild(notice);
+
+        if (map) {
+
+            map.setView([-9.2, 160.2], 7);
+
+        }
 
         return;
 
     }
 
-    // Displays a proper empty state instead of fake records.
-
 
     const locations = [];
 
-    // Stores coordinates for adjusting the map view.
 
+    // Create a card and marker for each project.
 
     filteredProjects.forEach(project => {
 
-        const latitude = Number(project.latitude);
-
-        const longitude = Number(project.longitude);
-
         const program = programs[project.program];
 
-        locations.push([latitude, longitude]);
+        let marker = null;
 
 
-        // 9. Create a map marker.
+        // 10. Create the map marker.
 
-        const marker = L.circleMarker(
-            [latitude, longitude],
-            {
-                radius: 10,
-                color: program.color,
-                fillColor: program.color,
-                fillOpacity: 0.9,
-                weight: 2
-            }
-        ).addTo(markerGroup);
+        if (map && markerGroup && validCoordinates(project)) {
 
+            const latitude = Number(project.latitude);
 
-        // 10. Create marker popup information.
+            const longitude = Number(project.longitude);
 
-        const popup = document.createElement('div');
+            locations.push([latitude, longitude]);
 
-        const popupTitle = document.createElement('strong');
-
-        popupTitle.textContent = project.title;
-
-
-        const popupLocation = document.createElement('p');
-
-        popupLocation.textContent = project.location || '';
+            marker = L.circleMarker(
+                [latitude, longitude],
+                {
+                    radius: 10,
+                    color: '#ffffff',
+                    fillColor: program.color,
+                    fillOpacity: 1,
+                    weight: 2
+                }
+            ).addTo(markerGroup);
 
 
-        const popupDescription = document.createElement('p');
+            // Create the marker popup.
 
-        popupDescription.textContent = project.description || '';
+            const popup = document.createElement('div');
+
+            popup.className = 'impact-popup';
+
+            popup.append(
+
+                createText('div', program.name, 'label'),
+
+                createText('strong', project.title),
+
+                createText('p', project.location),
+
+                createText('p', project.description)
+
+            );
+
+            marker.bindPopup(popup);
+
+        }
 
 
-        popup.append(
-            popupTitle,
-            popupLocation,
-            popupDescription
-        );
-
-        marker.bindPopup(popup);
-
-        // Displays project information when clicked.
-        // textContent prevents submitted text from being
-        // interpreted as HTML code.
-
-
-        // 11. Create a project card.
+        // 11. Create the project card.
 
         const card = document.createElement('article');
 
-        card.className = 'card';
+        card.className = 'card impact-project-card';
 
+
+        // Only display a photo explicitly supplied by
+        // the public API as approved for publication.
+
+        if (project.photoApproved === true &&
+            typeof project.photoUrl === 'string') {
+
+            try {
+
+                const photoUrl = new URL(
+                    project.photoUrl,
+                    window.location.origin
+                );
+
+                if (photoUrl.origin === window.location.origin ||
+                    photoUrl.protocol === 'https:') {
+
+                    const image = document.createElement('img');
+
+                    image.src = photoUrl.href;
+
+                    image.alt =
+                        project.photoAlt || project.title;
+
+                    image.loading = 'lazy';
+
+                    image.addEventListener('error', () => {
+
+                        image.remove();
+
+                    });
+
+                    card.appendChild(image);
+
+                }
+
+            } catch (error) {
+
+                console.warn('Invalid project photo URL.');
+
+            }
+
+        }
+
+
+        // Create the card content.
 
         const content = document.createElement('div');
 
         content.className = 'pad';
 
+        const category = createText(
+            'div',
+            program.name,
+            'label'
+        );
 
-        const category = document.createElement('div');
-
-        category.className = 'label';
-
-        category.textContent = program.name;
-
-
-        const title = document.createElement('h3');
-
-        title.textContent = project.title;
-
-
-        const location = document.createElement('p');
-
-        location.textContent = project.location || '';
-
-
-        const description = document.createElement('p');
-
-        description.textContent = project.description || '';
-
-
-        const button = document.createElement('button');
-
-        button.className = 'button';
-
-        button.type = 'button';
-
-        button.textContent = 'View on map';
-
-
-        // 12. Connect the card button to the map.
-
-        button.addEventListener('click', function () {
-
-            map.setView([latitude, longitude], 12);
-
-            marker.openPopup();
-
-            document.getElementById('impactMap')
-                .scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center'
-                });
-
-        });
-
-        // Zooms to the selected project and opens its popup.
-
+        category.style.color = program.color;
 
         content.append(
+
             category,
-            title,
-            location,
-            description,
-            button
+
+            createText('h3', project.title),
+
+            createText(
+                'p',
+                project.location || 'Solomon Islands',
+                'project-location'
+            ),
+
+            createText('p', project.description)
+
         );
+
+
+        // 12. Connect the card to its map marker.
+
+        if (marker) {
+
+            const button = document.createElement('button');
+
+            button.className = 'button view-map-button';
+
+            button.type = 'button';
+
+            button.textContent = 'View on map ↑';
+
+            button.addEventListener('click', () => {
+
+                if (!map) {
+
+                    return;
+
+                }
+
+                map.setView(
+                    [
+                        Number(project.latitude),
+                        Number(project.longitude)
+                    ],
+                    12
+                );
+
+                marker.openPopup();
+
+                mapContainer.scrollIntoView({
+
+                    behavior: window.matchMedia(
+                        '(prefers-reduced-motion: reduce)'
+                    ).matches ? 'auto' : 'smooth',
+
+                    block: 'center'
+
+                });
+
+            });
+
+            content.appendChild(button);
+
+        }
 
         card.appendChild(content);
 
         projectList.appendChild(card);
-
-        // Adds the completed card to the website.
 
     });
 
 
     // 13. Adjust the map to show matching projects.
 
-    map.fitBounds(locations, {
-        padding: [40, 40],
-        maxZoom: 12
-    });
+    if (map && locations.length > 0) {
+
+        map.fitBounds(locations, {
+            padding: [40, 40],
+            maxZoom: 12
+        });
+
+    } else if (map) {
+
+        map.setView([-9.2, 160.2], 7);
+
+    }
 
 }
 
 
-// 14. Listen for filter changes.
+// 14. Handle program filter buttons.
 
-programFilter.addEventListener('change', function () {
+filterButtons.forEach(button => {
 
-    displayProjects(this.value);
+    button.addEventListener('click', () => {
+
+        selectedProgram = button.dataset.program;
+
+        filterButtons.forEach(item => {
+
+            const isActive =
+                item.dataset.program === selectedProgram;
+
+            item.classList.toggle('active', isActive);
+
+            item.setAttribute(
+                'aria-pressed',
+                String(isActive)
+            );
+
+        });
+
+        displayProjects();
+
+    });
 
 });
 
-// Updates the map whenever a visitor selects a program.
+// Updates the cards and markers using the selected pillar.
 
 
-// 15. Load projects when the page opens.
+// 15. Start the page.
+
+initializeMap();
 
 loadProjects();
+
+// Project information loads even if Leaflet is unavailable.

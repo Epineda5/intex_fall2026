@@ -23,32 +23,115 @@
 
         <!-- 1. Page introduction -->
 
-        <section class="wrap">
+        <section class="wrap board-intro">
 
-            <a href="/universities">
+            <a href="/universities" class="board-back">
                 ← University Partnerships
             </a>
 
-            <div class="label">
-                University project board
+            <div class="intro-layout">
+
+                <div>
+
+                    <div class="label">
+                        University project board
+                    </div>
+
+                    <h1>
+                        Find your next meaningful project.
+                    </h1>
+
+                    <p>
+                        Apply your academic knowledge and practical
+                        skills to real community needs in the
+                        Solomon Islands.
+                    </p>
+
+                    <a href="#opportunities" class="button primary">
+                        Explore projects ↓
+                    </a>
+
+                </div>
+
+
+                <!-- Two ways university students can participate -->
+
+                <aside class="board-paths">
+
+                    <h3>Two ways to get involved</h3>
+
+                    <div class="board-path">
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.6"
+                             aria-hidden="true">
+
+                            <rect x="5" y="4"
+                                  width="14" height="18" rx="2"/>
+
+                            <path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/>
+
+                        </svg>
+
+                        <div>
+
+                            <h4>Join an existing project</h4>
+
+                            <p>
+                                Explore opportunities identified
+                                by our local team.
+                            </p>
+
+                            <a href="#opportunities">
+                                Browse opportunities →
+                            </a>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="board-path">
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.6"
+                             aria-hidden="true">
+
+                            <path d="M9 18h6M10 22h4M8 15a7 7 0 1 1 8 0l-1 3H9z"/>
+
+                        </svg>
+
+                        <div>
+
+                            <h4>Bring your own idea</h4>
+
+                            <p>
+                                Propose a research project
+                                or community solution.
+                            </p>
+
+                            <a href="#new-idea">
+                                Discuss your idea →
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </aside>
+
             </div>
-
-            <h1>
-                Find your next meaningful project.
-            </h1>
-
-            <p>
-                Explore opportunities to apply your academic
-                knowledge and practical skills to community
-                development in the Solomon Islands.
-            </p>
 
         </section>
 
 
-        <!-- 2. Available projects -->
+        <!-- 2. Available university projects -->
 
-        <section class="white">
+        <section class="white" id="opportunities">
 
             <div class="wrap">
 
@@ -59,19 +142,20 @@
                 <h2>Available projects</h2>
 
                 <p>
-                    Browse current opportunities and connect
-                    with our team about projects that match
-                    your interests and experience.
+                    Explore open opportunities and find a project
+                    that matches your team's interests.
                 </p>
 
 
-                <!-- Show an error if projects cannot be loaded -->
+                <!-- Display an error if projects cannot be loaded -->
 
                 <% if (loadError) { %>
 
-                    <div class="notice">
+                    <div class="board-state">
 
-                        <h3>Projects are temporarily unavailable.</h3>
+                        <h3>
+                            Projects are temporarily unavailable.
+                        </h3>
 
                         <p>
                             Please try again later or contact
@@ -83,14 +167,19 @@
                             Try again
                         </a>
 
+                        <a href="/contact?partner=university&amp;interest=university"
+                           class="button primary">
+                            Contact our team →
+                        </a>
+
                     </div>
 
 
-                <!-- Show a message when there are no projects -->
+                <!-- Display a message when no projects are available -->
 
                 <% } else if (projects.length === 0) { %>
 
-                    <div class="notice">
+                    <div class="board-state">
 
                         <h3>No open projects at this time.</h3>
 
@@ -101,7 +190,7 @@
                             to discuss potential collaboration.
                         </p>
 
-                        <a href="/contact?interest=university"
+                        <a href="/contact?partner=university&amp;interest=university"
                            class="button primary">
                             Submit a general inquiry →
                         </a>
@@ -109,34 +198,41 @@
                     </div>
 
 
-                <!-- Display projects received from the backend -->
+                <!-- Display available projects from the backend -->
 
                 <% } else { %>
 
-                    <p>
+                    <p class="board-count">
+
                         <%= projects.length %>
-                        available project(s)
+                        <%= projects.length === 1
+                            ? 'available project'
+                            : 'available projects' %>
+
                     </p>
 
-                    <div class="grid">
+                    <div class="board-grid">
 
                         <% projects.forEach(project => { %>
 
-                            <article class="card">
+                            <article class="board-card">
 
-                                <div class="pad stack">
+                                <div class="label">
+                                    <%= project.category || 'University project' %>
+                                </div>
 
-                                    <div class="label">
-                                        <%= project.category %>
-                                    </div>
+                                <h3>
+                                    <%= project.title %>
+                                </h3>
 
-                                    <h3>
-                                        <%= project.title %>
-                                    </h3>
+                                <p>
+                                    <%= project.description %>
+                                </p>
 
-                                    <p>
-                                        <%= project.description %>
-                                    </p>
+
+                                <!-- Display additional project information -->
+
+                                <div class="board-meta">
 
                                     <% if (project.location) { %>
 
@@ -147,30 +243,33 @@
 
                                     <% } %>
 
-                                    <% if (project.duration) { %>
+                                    <p>
 
-                                        <p>
-                                            <strong>Duration:</strong>
-                                            <%= project.duration %>
-                                        </p>
+                                        <strong>Application deadline:</strong>
 
-                                    <% } %>
+                                        <%= project.deadline
+                                            ? new Date(project.deadline)
+                                                .toLocaleDateString('en-US', {
+                                                    year: 'numeric',
+                                                    month: 'long',
+                                                    day: 'numeric',
+                                                    timeZone: 'UTC'
+                                                })
+                                            : 'Not specified' %>
 
-                                    <% if (project.skills) { %>
-
-                                        <p>
-                                            <strong>Desired skills:</strong>
-                                            <%= project.skills %>
-                                        </p>
-
-                                    <% } %>
-
-                                    <a href="/contact?interest=university-project&amp;partner=university&amp;projectId=<%= encodeURIComponent(project.id) %>"
-                                       class="button primary">
-                                        Express interest →
-                                    </a>
+                                    </p>
 
                                 </div>
+
+
+                                <!-- Preserve the selected project ID -->
+
+                                <a href="/contact?interest=university-project&amp;partner=university&amp;projectId=<%= encodeURIComponent(project.id) %>"
+                                   class="button primary">
+
+                                    Express interest →
+
+                                </a>
 
                             </article>
 
@@ -185,7 +284,7 @@
         </section>
 
 
-        <!-- 3. How to participate -->
+        <!-- 3. Explain the application process -->
 
         <section class="numbers">
 
@@ -195,9 +294,7 @@
                     How to participate
                 </div>
 
-                <h2>
-                    Your next step starts here.
-                </h2>
+                <h2>Your next step starts here.</h2>
 
                 <div class="grid">
 
@@ -208,9 +305,8 @@
                         <h3>Find a project</h3>
 
                         <p>
-                            Review available opportunities
-                            and identify projects that
-                            match your academic interests.
+                            Explore opportunities that match
+                            your academic interests.
                         </p>
 
                     </div>
@@ -220,12 +316,11 @@
 
                         <strong>02</strong>
 
-                        <h3>Express interest</h3>
+                        <h3>Submit your proposal</h3>
 
                         <p>
-                            Tell us about your background,
-                            skills, university, and
-                            project interests.
+                            Share your team's background,
+                            university and proposed approach.
                         </p>
 
                     </div>
@@ -235,12 +330,12 @@
 
                         <strong>03</strong>
 
-                        <h3>Discuss next steps</h3>
+                        <h3>Review &amp; collaborate</h3>
 
                         <p>
-                            Connect with our team to discuss
-                            project requirements and
-                            potential collaboration.
+                            Our team reviews applications
+                            and agrees on milestones
+                            with approved teams.
                         </p>
 
                     </div>
@@ -252,32 +347,26 @@
         </section>
 
 
-        <!-- 4. General university inquiry -->
+        <!-- 4. Invite university teams to propose their own ideas -->
 
-        <section class="wrap story">
+        <section class="final-cta" id="new-idea">
 
-            <img src="/images/client-03.jpg"
-                 alt="Community development in the Solomon Islands"
-                 loading="lazy">
-
-            <div>
+            <div class="wrap">
 
                 <div class="label">
                     Have another idea?
                 </div>
 
-                <h2>
-                    Bring your own project idea.
-                </h2>
+                <h2>Bring your own project idea.</h2>
 
                 <p>
-                    If you have an academic project,
-                    research idea, or professional skill
-                    that could support our mission,
-                    we would love to hear from you.
+                    Have a research idea or practical solution?
+                    Share it with our team for consideration.
+                    New opportunities are published only
+                    after SRCA review.
                 </p>
 
-                <a href="/contact?interest=university&amp;partner=university"
+                <a href="/contact?partner=university&amp;interest=project-idea"
                    class="button primary">
                     Discuss your idea →
                 </a>

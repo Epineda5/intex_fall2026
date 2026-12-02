@@ -9,7 +9,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Contact | Solomon Rise & Care</title>
+    <title>Contact Us | Solomon Rise & Care</title>
 
     <link rel="stylesheet" href="/css/style.css">
 
@@ -19,386 +19,781 @@
 
     <%- include('../partials/header') %>
 
-    <main>
+    <%
+        const data = formData || {};
+
+        const selectedPillars = []
+            .concat(data.pillars || []);
+
+        const selectedSupport = []
+            .concat(data.supportTypes || []);
+
+        const interest = String(data.interest || '')
+            .toLowerCase().replace(/-/g, ' ');
+
+        const inquiryTypes = [
+            ['general', 'General inquiry'],
+            ['donor', 'Donor / Funder'],
+            ['university', 'University collaboration'],
+            ['business', 'Business partnership'],
+            ['volunteer', 'Volunteer / Mentor'],
+            ['other', 'Other']
+        ];
+
+        const pillarOptions = [
+            ['education', 'Education'],
+            ['water-shelter', 'Clean Water & Shelter'],
+            ['job-creation', 'Job Creation']
+        ];
+
+        const supportOptions = [
+            ['financial', 'Financial support'],
+            ['expertise', 'Skills & expertise'],
+            ['resources', 'Equipment & resources'],
+            ['research', 'Research & collaboration']
+        ];
+    %>
+
+    <main class="contact-page">
 
         <!-- 1. Page introduction -->
 
-        <section class="wrap">
+        <section class="wrap contact-intro">
 
-            <div class="label">
-                Contact us
-            </div>
+            <div class="label">Contact us</div>
 
             <h1>
-                Let's start a conversation.
+                Meaningful change starts
+                with a conversation.
             </h1>
 
             <p>
-                Whether you are interested in giving,
-                university collaboration, business partnerships,
-                or learning more about our work,
-                we would love to hear from you.
+                Whether you want to give, collaborate,
+                or share your skills, we'd love to hear
+                from you.
             </p>
 
         </section>
 
 
-        <!-- 2. Contact information and inquiry form -->
+        <!-- 2. Main contact panel -->
 
-        <section class="white">
+        <section class="wrap contact-main">
 
-            <div class="wrap story"
-                 style="align-items: start;">
+            <div class="contact-layout">
 
-                <!-- Left side: contact information -->
 
-                <div>
+                <!-- LEFT SIDE: Supporting information -->
 
-                    <div class="label">
-                        Connect with our team
-                    </div>
-
-                    <h2>
-                        Together, we can make a difference.
-                    </h2>
-
-                    <p>
-                        Tell us about yourself and how
-                        you would like to get involved.
-                    </p>
+                <aside class="contact-sidebar">
 
                     <img src="/images/client-07.jpg"
-                         alt="Solomon Rise and Care team"
-                         style="height: 300px; margin: 24px 0;"
-                         loading="lazy">
+                         alt="Community members in the Solomon Islands">
 
-                    <div class="stack">
+                    <div class="contact-sidebar-content">
 
-                        <div>
+                        <div class="label">
+                            Let's work together
+                        </div>
 
-                            <h3>Location</h3>
+                        <h2>
+                            Your ideas.<br>
+                            Our shared purpose.
+                        </h2>
 
-                            <p>Solomon Islands</p>
+                        <p>
+                            Every partnership begins with
+                            understanding how we can make
+                            a difference together.
+                        </p>
+
+                        <div class="contact-next">
+
+                            <h3>What happens next?</h3>
+
+                            <div class="contact-next-item">
+
+                                <span>01</span>
+
+                                <div>
+
+                                    <h4>Share your interests</h4>
+
+                                    <p>
+                                        Tell us how you'd
+                                        like to help.
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="contact-next-item">
+
+                                <span>02</span>
+
+                                <div>
+
+                                    <h4>We review your inquiry</h4>
+
+                                    <p>
+                                        Our team considers
+                                        your interests.
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="contact-next-item">
+
+                                <span>03</span>
+
+                                <div>
+
+                                    <h4>Let's connect</h4>
+
+                                    <p>
+                                        Discuss meaningful
+                                        next steps.
+                                    </p>
+
+                                </div>
+
+                            </div>
 
                         </div>
 
-                        <div>
 
-                            <h3>Donor Inquiries</h3>
+                        <!-- Privacy information -->
 
-                            <p>
-                                Questions about giving and
-                                supporting our programs.
-                            </p>
+                        <div class="contact-privacy">
 
-                            <a href="/donors">
-                                Donor opportunities →
-                            </a>
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7"
+                                 aria-hidden="true">
 
-                        </div>
+                                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
 
-                        <div>
+                                <path d="m9 12 2 2 4-4"/>
 
-                            <h3>University Partnerships</h3>
+                            </svg>
 
-                            <p>
-                                Academic collaboration,
-                                research, and student projects.
-                            </p>
+                            <div>
 
-                            <a href="/universities">
-                                University opportunities →
-                            </a>
+                                <h4>Your privacy matters.</h4>
 
-                        </div>
+                                <p>
+                                    Your information is used
+                                    to respond to your inquiry
+                                    and explore potential
+                                    collaboration.
+                                </p>
 
-                        <div>
-
-                            <h3>Business Partnerships</h3>
-
-                            <p>
-                                Business development,
-                                sponsorship, and collaboration.
-                            </p>
-
-                            <a href="/business-partners">
-                                Business opportunities →
-                            </a>
+                            </div>
 
                         </div>
 
                     </div>
 
-                </div>
+                </aside>
 
 
-                <!-- Right side: inquiry form -->
+                <!-- RIGHT SIDE: Inquiry form -->
 
-                <div class="card pad">
-
-                    <div class="label">
-                        Inquiry form
-                    </div>
-
-                    <h2>How can we help?</h2>
-
-                    <p>
-                        Fields marked with * are required.
-                    </p>
-
-
-                    <!-- Display submission errors -->
+                <div class="contact-form-panel">
 
                     <% if (error) { %>
 
-                        <div class="notice" role="alert">
+                        <div class="contact-error" role="alert">
 
-                            <p><%= error %></p>
+                            <%= error %>
 
                         </div>
 
                     <% } %>
 
 
-                    <!-- Display confirmation after successful submission -->
-
                     <% if (success) { %>
 
-                        <div class="notice" role="status">
+                        <div class="contact-success" role="status">
 
-                            <h3>Thank you for reaching out!</h3>
+                            <h2>Thank you for reaching out!</h2>
 
                             <p>
                                 Your inquiry has been received.
                             </p>
 
+                            <a href="/" class="button primary">
+                                Return to homepage →
+                            </a>
+
                         </div>
+
+                    <% } else { %>
+
+
+                        <!-- Progress indicator -->
+
+                        <div class="contact-progress" id="contactProgress" hidden>
+
+                            <div class="contact-progress-top">
+
+                                <div class="label">
+                                    Get in touch
+                                </div>
+
+                                <span id="stepCount"
+                                      aria-live="polite">
+                                    Step 1 of 3
+                                </span>
+
+                            </div>
+
+                            <div class="contact-progress-bars">
+
+                                <span class="progress-segment active"></span>
+
+                                <span class="progress-segment"></span>
+
+                                <span class="progress-segment"></span>
+
+                            </div>
+
+                            <div class="contact-progress-labels">
+
+                                <span class="active">About you</span>
+
+                                <span>Your interests</span>
+
+                                <span>Your message</span>
+
+                            </div>
+
+                        </div>
+
+
+                        <form action="/contact"
+                              method="POST"
+                              id="contactForm"
+                              class="contact-form">
+
+
+                            <!-- Preserve information from previous pages -->
+
+                            <input type="hidden"
+                                   name="interest"
+                                   value="<%= data.interest || '' %>">
+
+                            <input type="hidden"
+                                   name="projectId"
+                                   value="<%= data.projectId || '' %>">
+
+                            <input type="hidden"
+                                   name="sourcePage"
+                                   id="sourcePage"
+                                   value="<%= data.sourcePage || '' %>">
+
+
+                            <!-- STEP 1: ABOUT YOU -->
+
+                            <section class="contact-step"
+                                     data-step="0">
+
+                                <h2 tabindex="-1">
+                                    First, tell us about yourself.
+                                </h2>
+
+                                <p class="contact-hint">
+                                    Fields marked with * are required.
+                                </p>
+
+
+                                <div class="contact-field">
+
+                                    <label for="partner">
+                                        How would you like to get involved? *
+                                    </label>
+
+                                    <select id="partner"
+                                            name="partner"
+                                            required>
+
+                                        <% inquiryTypes.forEach(([value, label]) => { %>
+
+                                            <option value="<%= value %>"
+                                                <%= data.partner === value ? 'selected' : '' %>>
+
+                                                <%= label %>
+
+                                            </option>
+
+                                        <% }); %>
+
+                                    </select>
+
+                                </div>
+
+
+                                <div class="contact-fields-grid">
+
+                                    <div class="contact-field">
+
+                                        <label for="firstName">
+                                            First name *
+                                        </label>
+
+                                        <input type="text"
+                                               id="firstName"
+                                               name="firstName"
+                                               value="<%= data.firstName || '' %>"
+                                               autocomplete="given-name"
+                                               maxlength="80"
+                                               required>
+
+                                    </div>
+
+                                    <div class="contact-field">
+
+                                        <label for="lastName">
+                                            Last name *
+                                        </label>
+
+                                        <input type="text"
+                                               id="lastName"
+                                               name="lastName"
+                                               value="<%= data.lastName || '' %>"
+                                               autocomplete="family-name"
+                                               maxlength="80"
+                                               required>
+
+                                    </div>
+
+                                    <div class="contact-field">
+
+                                        <label for="email">
+                                            Email address *
+                                        </label>
+
+                                        <input type="email"
+                                               id="email"
+                                               name="email"
+                                               value="<%= data.email || '' %>"
+                                               autocomplete="email"
+                                               maxlength="254"
+                                               required>
+
+                                    </div>
+
+                                    <div class="contact-field">
+
+                                        <label for="phone">
+                                            Phone number
+                                        </label>
+
+                                        <input type="tel"
+                                               id="phone"
+                                               name="phone"
+                                               value="<%= data.phone || '' %>"
+                                               autocomplete="tel"
+                                               maxlength="40"
+                                               placeholder="Optional">
+
+                                    </div>
+
+                                    <div class="contact-field">
+
+                                        <label for="country">
+                                            Country *
+                                        </label>
+
+                                        <input type="text"
+                                               id="country"
+                                               name="country"
+                                               value="<%= data.country || '' %>"
+                                               autocomplete="country-name"
+                                               maxlength="100"
+                                               required>
+
+                                    </div>
+
+                                    <div class="contact-field">
+
+                                        <label for="state">
+                                            State / Province
+                                        </label>
+
+                                        <input type="text"
+                                               id="state"
+                                               name="state"
+                                               value="<%= data.state || '' %>"
+                                               autocomplete="address-level1"
+                                               maxlength="100">
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- Conditional organization fields -->
+
+                                <label class="contact-check">
+
+                                    <input type="checkbox"
+                                           name="representOrganization"
+                                           id="representOrganization"
+                                           value="yes"
+                                           <%= data.representOrganization === 'yes' || data.organization ? 'checked' : '' %>>
+
+                                    <span>
+                                        I represent an organization
+                                        or institution.
+                                    </span>
+
+                                </label>
+
+                                <div id="organizationFields"
+                                     class="contact-fields-grid">
+
+                                    <div class="contact-field">
+
+                                        <label for="organization">
+                                            Organization
+                                        </label>
+
+                                        <input type="text"
+                                               id="organization"
+                                               name="organization"
+                                               value="<%= data.organization || '' %>"
+                                               autocomplete="organization"
+                                               maxlength="150">
+
+                                    </div>
+
+                                    <div class="contact-field">
+
+                                        <label for="role">
+                                            Your role
+                                        </label>
+
+                                        <input type="text"
+                                               id="role"
+                                               name="role"
+                                               value="<%= data.role || '' %>"
+                                               autocomplete="organization-title"
+                                               maxlength="100">
+
+                                    </div>
+
+                                </div>
+
+                            </section>
+
+
+                            <!-- STEP 2: YOUR INTERESTS -->
+
+                            <section class="contact-step"
+                                     data-step="1">
+
+                                <h2 tabindex="-1">
+                                    What matters to you?
+                                </h2>
+
+                                <p class="contact-hint">
+                                    Select the opportunities
+                                    that interest you.
+                                </p>
+
+
+                                <fieldset class="contact-fieldset">
+
+                                    <legend>Our three pillars</legend>
+
+                                    <div class="contact-pillar-options">
+
+                                        <% pillarOptions.forEach(([value, label], index) => { %>
+
+                                            <label class="contact-pillar">
+
+                                                <span class="pillar-number">
+                                                    0<%= index + 1 %>
+                                                </span>
+
+                                                <span><%= label %></span>
+
+                                                <input type="checkbox"
+                                                       name="pillars"
+                                                       value="<%= value %>"
+                                                       <%= selectedPillars.includes(value) ||
+                                                       (!error && (
+                                                           interest === value.replace(/-/g, ' ') ||
+                                                           (value === 'water-shelter' && interest === 'shelter')
+                                                        )) ? 'checked' : '' %>>
+
+                                            </label>
+
+                                        <% }); %>
+
+                                    </div>
+
+                                </fieldset>
+
+
+                                <fieldset class="contact-fieldset">
+
+                                    <legend>
+                                        How would you like to help?
+                                    </legend>
+
+                                    <div class="contact-fields-grid">
+
+                                        <% supportOptions.forEach(([value, label]) => { %>
+
+                                            <label class="contact-check">
+
+                                                <input type="checkbox"
+                                                       name="supportTypes"
+                                                       value="<%= value %>"
+                                                       <%= selectedSupport.includes(value) ? 'checked' : '' %>>
+
+                                                <span><%= label %></span>
+
+                                            </label>
+
+                                        <% }); %>
+
+                                    </div>
+
+                                </fieldset>
+
+
+                                <!-- Conditional donor fields -->
+
+                                <div id="donorFields">
+
+                                    <div class="contact-field">
+
+                                        <label for="givingRange">
+                                            Potential giving range (USD)
+                                        </label>
+
+                                        <select id="givingRange"
+                                                name="givingRange">
+
+                                            <option value="">
+                                                Select a range
+                                            </option>
+
+                                            <% [
+                                                'Under $100',
+                                                '$100–$499',
+                                                '$500–$999',
+                                                '$1,000+',
+                                                'Prefer to discuss'
+                                            ].forEach(range => { %>
+
+                                                <option value="<%= range %>"
+                                                    <%= data.givingRange === range ? 'selected' : '' %>>
+
+                                                    <%= range %>
+
+                                                </option>
+
+                                            <% }); %>
+
+                                        </select>
+
+                                    </div>
+
+                                    <p class="contact-hint">
+                                        This is an indication of interest,
+                                        not a payment or commitment.
+                                    </p>
+
+                                </div>
+
+
+                                <!-- Conditional university fields -->
+
+                                <div id="universityFields"
+                                     class="contact-fields-grid">
+
+                                    <div class="contact-field">
+
+                                        <label for="university">
+                                            University
+                                        </label>
+
+                                        <input type="text"
+                                               id="university"
+                                               name="university"
+                                               value="<%= data.university || '' %>"
+                                               maxlength="150">
+
+                                    </div>
+
+                                    <div class="contact-field">
+
+                                        <label for="academicProgram">
+                                            Academic program
+                                        </label>
+
+                                        <input type="text"
+                                               id="academicProgram"
+                                               name="academicProgram"
+                                               value="<%= data.academicProgram || '' %>"
+                                               maxlength="150">
+
+                                    </div>
+
+                                </div>
+
+                            </section>
+
+
+                            <!-- STEP 3: MESSAGE AND CONSENT -->
+
+                            <section class="contact-step"
+                                     data-step="2">
+
+                                <h2 tabindex="-1">
+                                    Let's hear your ideas.
+                                </h2>
+
+                                <p class="contact-hint">
+                                    Tell us a little more about
+                                    what you have in mind.
+                                </p>
+
+
+                                <!-- Automatically generated summary -->
+
+                                <div class="contact-summary"
+                                     id="contactSummary"
+                                     hidden>
+
+                                    <div class="contact-summary-top">
+
+                                        <strong>Your inquiry</strong>
+
+                                        <button type="button"
+                                                id="editInquiry">
+                                            Edit
+                                        </button>
+
+                                    </div>
+
+                                    <p id="summaryType"></p>
+
+                                    <p id="summaryName"></p>
+
+                                    <p id="summaryPillars"></p>
+
+                                </div>
+
+
+                                <% if (data.projectId) { %>
+
+                                    <div class="contact-project-note">
+
+                                        This inquiry is linked to your
+                                        selected university project.
+
+                                    </div>
+
+                                <% } %>
+
+
+                                <div class="contact-field">
+
+                                    <label for="message">
+                                        Your message *
+                                    </label>
+
+                                    <textarea id="message"
+                                              name="message"
+                                              rows="5"
+                                              maxlength="5000"
+                                              placeholder="Share your questions, ideas or interests..."
+                                              required><%= data.message || '' %></textarea>
+
+                                </div>
+
+
+                                <label class="contact-check">
+
+                                    <input type="checkbox"
+                                           id="consent"
+                                           name="consent"
+                                           value="yes"
+                                           <%= data.consent === 'yes' || data.consent === 'on' ? 'checked' : '' %>
+                                           required>
+
+                                    <span>
+                                        I consent to the use of my
+                                        information to respond to
+                                        this inquiry. *
+                                    </span>
+
+                                </label>
+
+
+                                <label class="contact-check">
+
+                                    <input type="checkbox"
+                                           name="newsletter"
+                                           value="yes"
+                                           <%= data.newsletter === 'yes' ? 'checked' : '' %>>
+
+                                    <span>
+                                        I would like to receive
+                                        occasional updates.
+                                    </span>
+
+                                </label>
+
+                            </section>
+
+
+                            <!-- Navigation buttons -->
+
+                            <div class="contact-form-actions">
+
+                                <button type="button"
+                                        id="previousStep"
+                                        class="contact-button secondary"
+                                        hidden>
+
+                                    ← Back
+
+                                </button>
+
+                                <span class="contact-action-space"></span>
+
+                                <button type="button"
+                                        id="nextStep"
+                                        class="contact-button primary"
+                                        hidden>
+
+                                    Continue →
+
+                                </button>
+
+                                <button type="submit"
+                                        id="submitInquiry"
+                                        class="contact-button primary">
+
+                                    Submit inquiry →
+
+                                </button>
+
+                            </div>
+
+                        </form>
 
                     <% } %>
-
-
-                    <form action="/contact"
-                          method="POST"
-                          class="form stack">
-
-
-                        <!-- First name -->
-
-                        <div>
-
-                            <label for="firstName">
-                                First name *
-                            </label>
-
-                            <input type="text"
-                                   id="firstName"
-                                   name="firstName"
-                                   value="<%= formData.firstName || '' %>"
-                                   maxlength="100"
-                                   autocomplete="given-name"
-                                   required>
-
-                        </div>
-
-
-                        <!-- Last name -->
-
-                        <div>
-
-                            <label for="lastName">
-                                Last name *
-                            </label>
-
-                            <input type="text"
-                                   id="lastName"
-                                   name="lastName"
-                                   value="<%= formData.lastName || '' %>"
-                                   maxlength="100"
-                                   autocomplete="family-name"
-                                   required>
-
-                        </div>
-
-
-                        <!-- Email address -->
-
-                        <div>
-
-                            <label for="email">
-                                Email address *
-                            </label>
-
-                            <input type="email"
-                                   id="email"
-                                   name="email"
-                                   value="<%= formData.email || '' %>"
-                                   maxlength="254"
-                                   autocomplete="email"
-                                   required>
-
-                        </div>
-
-
-                        <!-- Phone number -->
-
-                        <div>
-
-                            <label for="phone">
-                                Phone number (optional)
-                            </label>
-
-                            <input type="tel"
-                                   id="phone"
-                                   name="phone"
-                                   value="<%= formData.phone || '' %>"
-                                   maxlength="40"
-                                   autocomplete="tel">
-
-                        </div>
-
-
-                        <!-- Organization -->
-
-                        <div>
-
-                            <label for="organization">
-                                Organization or university
-                            </label>
-
-                            <input type="text"
-                                   id="organization"
-                                   name="organization"
-                                   value="<%= formData.organization || '' %>"
-                                   maxlength="200"
-                                   autocomplete="organization">
-
-                        </div>
-
-
-                        <!-- Partnership type -->
-
-                        <div>
-
-                            <label for="partner">
-                                I am interested in *
-                            </label>
-
-                            <select id="partner"
-                                    name="partner"
-                                    required>
-
-                                <option value="">
-                                    Select an option
-                                </option>
-
-                                <option value="donor"
-                                    <%= formData.partner === 'donor' ? 'selected' : '' %>>
-                                    Donor opportunities
-                                </option>
-
-                                <option value="university"
-                                    <%= formData.partner === 'university' ? 'selected' : '' %>>
-                                    University partnerships
-                                </option>
-
-                                <option value="business"
-                                    <%= formData.partner === 'business' ? 'selected' : '' %>>
-                                    Business partnerships
-                                </option>
-
-                                <option value="general"
-                                    <%= formData.partner === 'general' ? 'selected' : '' %>>
-                                    General inquiry
-                                </option>
-
-                            </select>
-
-                        </div>
-
-
-                        <!-- Specific area of interest -->
-
-                        <div>
-
-                            <label for="interest">
-                                Specific area of interest
-                            </label>
-
-                            <input type="text"
-                                   id="interest"
-                                   name="interest"
-                                   value="<%= formData.interest || '' %>"
-                                   maxlength="200"
-                                   placeholder="Education, clean water, research...">
-
-                        </div>
-
-
-                        <!-- Preserve the selected university project ID -->
-
-                        <input type="hidden"
-                               name="projectId"
-                               value="<%= formData.projectId || '' %>">
-
-
-                        <!-- Message -->
-
-                        <div>
-
-                            <label for="message">
-                                Your message *
-                            </label>
-
-                            <textarea id="message"
-                                      name="message"
-                                      rows="6"
-                                      maxlength="3000"
-                                      placeholder="Tell us how you would like to get involved..."
-                                      required><%= formData.message || '' %></textarea>
-
-                        </div>
-
-
-                        <!-- Permission to contact the visitor -->
-
-                        <div style="display: flex;
-                                    align-items: flex-start;
-                                    gap: 10px;">
-
-                            <input type="checkbox"
-                                   id="consent"
-                                   name="consent"
-                                   value="yes"
-                                   style="width: auto;"
-                                   <%= formData.consent === 'yes' ? 'checked' : '' %>
-                                   required>
-
-                            <label for="consent">
-
-                                I agree that Solomon Rise & Care
-                                may use the information provided
-                                to respond to my inquiry. *
-
-                            </label>
-
-                        </div>
-
-
-                        <!-- Submit button -->
-
-                        <button type="submit"
-                                class="button primary">
-
-                            Submit inquiry →
-
-                        </button>
-
-                        <small>
-                            Please do not include sensitive personal
-                            information or payment details.
-                        </small>
-
-                    </form>
 
                 </div>
 
@@ -407,66 +802,75 @@
         </section>
 
 
-        <!-- 3. Additional resources -->
+        <!-- 3. Compact resource links -->
 
-        <section class="wrap">
+        <section class="contact-resources">
 
-            <div class="label">
-                Learn more
-            </div>
+            <div class="wrap">
 
-            <h2>
-                Get to know our organization.
-            </h2>
+                <h3>
+                    Want to learn more before getting involved?
+                </h3>
 
-            <div class="grid">
+                <div class="contact-resource-grid">
 
-                <article class="card pad">
+                    <a href="/impact-map">
 
-                    <h3>Our Mission</h3>
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.7"
+                             aria-hidden="true">
 
-                    <p>
-                        Learn about our organization
-                        and community development goals.
-                    </p>
+                            <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/>
 
-                    <a href="/about" class="button">
-                        About us →
+                            <circle cx="12" cy="10" r="3"/>
+
+                        </svg>
+
+                        Explore our impact →
+
                     </a>
 
-                </article>
+                    <a href="/accountability#financial-transparency">
 
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.7"
+                             aria-hidden="true">
 
-                <article class="card pad">
+                            <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
 
-                    <h3>Our Impact</h3>
+                            <path d="m9 12 2 2 4-4"/>
 
-                    <p>
-                        Explore our work across
-                        the Solomon Islands.
-                    </p>
+                        </svg>
 
-                    <a href="/impact-map" class="button">
-                        Explore impact →
+                        Financial transparency →
+
                     </a>
 
-                </article>
+                    <a href="/get-involved">
 
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.7"
+                             aria-hidden="true">
 
-                <article class="card pad">
+                            <circle cx="9" cy="7" r="3"/>
 
-                    <h3>Accountability</h3>
+                            <path d="M3 21v-3a6 6 0 0 1 12 0v3"/>
 
-                    <p>
-                        Learn about our approach to
-                        transparency and responsibility.
-                    </p>
+                            <path d="M17 4a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-4-5"/>
 
-                    <a href="/accountability" class="button">
-                        Learn more →
+                        </svg>
+
+                        Ways to get involved →
+
                     </a>
 
-                </article>
+                </div>
 
             </div>
 
@@ -475,6 +879,8 @@
     </main>
 
     <%- include('../partials/footer') %>
+
+    <script src="/js/contact-form.js" defer></script>
 
 </body>
 
