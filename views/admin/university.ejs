@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>University Projects | SRCA</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+
+    <style>
+        .university-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .university-stat {
+            background: #fffdf7;
+            border: 1px solid #d9d5c9;
+            border-radius: 8px;
+            padding: 24px;
+        }
+
+        .university-stat h2 {
+            font-size: 32px;
+            margin: 8px 0;
+        }
+
+        .project-card {
+            border: 1px solid #d9d5c9;
+            border-radius: 8px;
+            padding: 24px;
+            margin: 18px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .project-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .project-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+
+        .university-details {
+            margin-top: 18px;
+            border-top: 1px solid #d9d5c9;
+            padding-top: 18px;
+        }
+
+        .university-details summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .application-card {
+            padding: 18px 0;
+            border-bottom: 1px solid #d9d5c9;
+        }
+
+        .university-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+    </style>
+</head>
+
+<body class="admin-body">
+
+    <div class="admin-layout">
+
+        <%- include('sidebar') %>
+
+        <main class="admin-main">
+
+            <header class="admin-header">
+
+                <p class="admin-breadcrumb">
+                    Staff Portal / University Projects
+                </p>
+
+                <a href="/university-projects"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="admin-button">
+                    View Public Project Board ↗
+                </a>
+
+            </header>
+
+            <div class="admin-content">
+
+                <section class="admin-welcome">
+
+                    <div class="admin-eyebrow">
+                        UNIVERSITY PARTNERSHIPS
+                    </div>
+
+                    <h1>University Project Management</h1>
+
+                    <p>
+                        Manage university opportunities,
+                        review applications, evaluate proposals
+                        and track project milestones.
+                    </p>
+
+                </section>
+
+                <div class="university-grid">
+
+                    <div class="university-stat">
+                        <p>University Projects</p>
+                        <h2><%= universityProjects.length %></h2>
+                    </div>
+
+                    <div class="university-stat">
+                        <p>Total Applications</p>
+                        <h2><%= applications.length %></h2>
+                    </div>
+
+                    <div class="university-stat">
+                        <p>Project Milestones</p>
+                        <h2><%= milestones.length %></h2>
+                    </div>
+
+                </div>
+
+                <div class="university-tabs">
+
+                    <a href="#projects" class="admin-button">
+                        Projects
+                    </a>
+
+                    <a href="#applications" class="admin-button">
+                        Applications
+                    </a>
+
+                    <a href="#milestones" class="admin-button">
+                        Milestones
+                    </a>
+
+                </div>
+
+                <section class="admin-panel" id="projects">
+
+                    <div class="project-header">
+
+                        <h2>University Projects</h2>
+
+                        <% if (canEdit) { %>
+
+                            <a href="/admin/university/create"
+                               class="admin-button">
+                                + Create Project
+                            </a>
+
+                        <% } %>
+
+                    </div>
+
+                    <% if (!universityProjects.length) { %>
+
+                        <p>No university projects available.</p>
+
+                    <% } %>
+
+                    <% universityProjects.forEach(project => {
+
+                        const projectApplications = applications.filter(a =>
+                            String(a.university_project_id) ===
+                            String(project.university_project_id)
+                        );
+
+                        const projectCriteria = criteria.filter(c =>
+                            String(c.university_project_id) ===
+                            String(project.university_project_id)
+                        );
+
+                    %>
+
+                        <article class="project-card">
+
+                            <div class="project-header">
+
+                                <h2><%= project.title %></h2>
+
+                                <span class="status-badge">
+                                    <%= project.status %>
+                                </span>
+
+                            </div>
+
+                            <p><%= project.description %></p>
+
+                            <p>
+                                <strong>Linked Project:</strong>
+                                <%= project.project_name || 'None' %>
+                            </p>
+
+                            <p>
+                                <strong>Deadline:</strong>
+                                <%= project.deadline
+                                    ? new Date(project.deadline).toLocaleDateString('en-US', { timeZone: 'UTC' })
+                                    : 'Not specified' %>
+                            </p>
+
+                            <p>
+                                <strong>Applications:</strong>
+                                <%= projectApplications.length %>
+                            </p>
+
+                            <div class="project-actions">
+
+                                <% if (canEdit) { %>
+
+                                    <a href="/admin/university/projects/<%= project.university_project_id %>/edit"
+                                       class="admin-button">
+                                        Edit Project
+                                    </a>
+
+                                <% } %>
+
+                            </div>
+
+                            <details class="university-details">
+
+                                <summary>
+                                    Evaluation Rubric
+                                    (<%= projectCriteria.length %>)
+                                </summary>
+
+                                <% if (!projectCriteria.length) { %>
+
+                                    <p>No criteria configured.</p>
+
+                                <% } %>
+
+                                <% projectCriteria.forEach(criterion => { %>
+
+                                    <p>
+                                        <strong>
+                                            <%= criterion.name %>
+                                        </strong>
+                                        — Maximum:
+                                        <%= criterion.max_score %> points
+                                    </p>
+
+                                <% }); %>
+
+                            </details>
+
+                        </article>
+
+                    <% }); %>
+
+                </section>
+
+                <section class="admin-panel" id="applications">
+
+                    <h2>University Applications</h2>
+
+                    <% if (!applications.length) { %>
+
+                        <p>No applications received yet.</p>
+
+                    <% } %>
+
+                    <% applications.forEach(application => {
+
+                        const applicationScores = scores.filter(s =>
+                            String(s.application_id) ===
+                            String(application.application_id)
+                        );
+
+                    %>
+
+                        <article class="application-card">
+
+                            <div class="project-header">
+
+                                <h3><%= application.team_name %></h3>
+
+                                <span class="status-badge">
+                                    <%= application.status %>
+                                </span>
+
+                            </div>
+
+                            <p>
+                                <strong>University:</strong>
+                                <%= application.university %>
+                            </p>
+
+                            <p>
+                                <strong>Project:</strong>
+                                <%= application.project_title %>
+                            </p>
+
+                            <p>
+                                <strong>Submitted:</strong>
+                                <%= new Date(application.submitted_at).toLocaleDateString() %>
+                            </p>
+
+                            <p>
+                                <strong>Recorded Scores:</strong>
+                                <%= applicationScores.length %>
+                            </p>
+
+                            <details class="university-details">
+
+                                <summary>View Proposal</summary>
+
+                                <p style="white-space: pre-wrap; overflow-wrap: anywhere;"><%= application.proposal %></p>
+
+                            </details>
+
+                            <div class="project-actions">
+
+                                <a href="/admin/university/applications/<%= application.application_id %>"
+                                   class="admin-button">
+                                    Review Application
+                                </a>
+
+                            </div>
+
+                        </article>
+
+                    <% }); %>
+
+                </section>
+
+                <section class="admin-panel" id="milestones">
+
+                    <h2>Project Milestones</h2>
+
+                    <% if (!milestones.length) { %>
+
+                        <p>No milestones recorded yet.</p>
+
+                    <% } else { %>
+
+                        <div class="table-responsive">
+
+                            <table class="admin-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>Milestone</th>
+                                        <th>Team</th>
+                                        <th>Due Date</th>
+                                        <th>Status</th>
+                                        <th>Funding</th>
+                                        <th>Payment</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    <% milestones.forEach(milestone => {
+
+                                        const application = applications.find(a =>
+                                            String(a.application_id) ===
+                                            String(milestone.application_id)
+                                        );
+
+                                    %>
+
+                                        <tr>
+
+                                            <td><%= milestone.title %></td>
+
+                                            <td>
+                                                <%= application
+                                                    ? application.team_name
+                                                    : 'Unknown' %>
+                                            </td>
+
+                                            <td>
+                                                <%= new Date(milestone.due_date).toLocaleDateString('en-US', { timeZone: 'UTC' }) %>
+                                            </td>
+
+                                            <td>
+                                                <span class="status-badge">
+                                                    <%= milestone.status %>
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <%= milestone.currency %>
+                                                <%= Number(milestone.funding_amount).toLocaleString('en-US', {
+                                                    minimumFractionDigits: 2,
+                                                    maximumFractionDigits: 2
+                                                }) %>
+                                            </td>
+
+                                            <td>
+                                                <%= milestone.paid_at
+                                                    ? 'Paid' : 'Unpaid' %>
+                                            </td>
+
+                                        </tr>
+
+                                    <% }); %>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    <% } %>
+
+                </section>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

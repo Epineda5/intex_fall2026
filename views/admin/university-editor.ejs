@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title><%= title %> | SRCA</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+</head>
+
+<body class="admin-body">
+
+    <div class="admin-layout">
+
+        <%- include('sidebar') %>
+
+        <main class="admin-main">
+
+            <header class="admin-header">
+
+                <p class="admin-breadcrumb">
+                    Staff Portal / University Projects / <%= project ? 'Edit' : 'Create' %>
+                </p>
+
+                <a href="/admin/university" class="admin-button">
+                    ← Back to University Projects
+                </a>
+
+            </header>
+
+            <div class="admin-content">
+
+                <section class="admin-welcome">
+
+                    <div class="admin-eyebrow">
+                        UNIVERSITY PARTNERSHIPS
+                    </div>
+
+                    <h1><%= title %></h1>
+
+                    <p>
+                        Configure the project details, application
+                        deadline and availability.
+                    </p>
+
+                </section>
+
+                <section class="admin-panel">
+
+                    <h2>Project Details</h2>
+
+                    <form method="POST"
+                          action="<%= project
+                              ? '/admin/university/projects/' + project.university_project_id + '/edit'
+                              : '/admin/university/create' %>">
+
+                        <input type="hidden"
+                               name="_csrf"
+                               value="<%= csrfToken %>">
+
+                        <div class="form-group">
+
+                            <label for="title">Project Title</label>
+
+                            <input type="text"
+                                   id="title"
+                                   name="title"
+                                   maxlength="200"
+                                   value="<%= project ? project.title : '' %>"
+                                   required>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="description">
+                                Project Description
+                            </label>
+
+                            <textarea id="description"
+                                      name="description"
+                                      rows="6"
+                                      maxlength="5000"
+                                      required><%= project ? project.description : '' %></textarea>
+
+                        </div>
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+
+                                <label for="project_id">
+                                    Linked SRCA Project
+                                </label>
+
+                                <select id="project_id" name="project_id">
+
+                                    <option value="">
+                                        No linked project
+                                    </option>
+
+                                    <% projects.forEach(item => { %>
+
+                                        <option value="<%= item.project_id %>"
+                                            <%= project && String(project.project_id) === String(item.project_id) ? 'selected' : '' %>>
+
+                                            <%= item.name %>
+
+                                        </option>
+
+                                    <% }); %>
+
+                                </select>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="deadline">
+                                    Application Deadline
+                                </label>
+
+                                <input type="date"
+                                       id="deadline"
+                                       name="deadline"
+                                       value="<%= project && project.deadline
+                                           ? new Date(project.deadline).toISOString().slice(0, 10)
+                                           : '' %>">
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="status">Project Status</label>
+
+                                <select id="status" name="status" required>
+
+                                    <% universityStatuses.forEach(status => { %>
+
+                                        <option value="<%= status %>"
+                                            <%= project && project.status === status ? 'selected' : '' %>>
+
+                                            <%= status %>
+
+                                        </option>
+
+                                    <% }); %>
+
+                                </select>
+
+                            </div>
+
+                        </div>
+
+                        <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px;">
+
+                            <button type="submit" class="admin-button">
+                                <%= project ? 'Save Changes' : 'Create Project' %>
+                            </button>
+
+                            <a href="/admin/university" class="admin-button">
+                                Cancel
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                </section>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

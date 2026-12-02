@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title><%= title %> | SRCA</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+
+    <style>
+        .editor-toolbar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .editor-form {
+            max-width: 900px;
+        }
+
+        .editor-form .form-group {
+            margin-bottom: 24px;
+        }
+
+        .editor-form textarea {
+            width: 100%;
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .editor-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 24px;
+        }
+
+        .version-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 0;
+    border-bottom: 1px solid #d9d5c9;
+}
+
+.version-row > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.version-row > form {
+    margin: 0;
+    justify-self: end;
+}
+
+.version-row button {
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .version-row {
+        grid-template-columns: 1fr;
+    }
+}
+    </style>
+</head>
+
+<body class="admin-body">
+
+    <div class="admin-layout">
+
+        <%- include('sidebar') %>
+
+        <main class="admin-main">
+
+            <header class="admin-header">
+                <p class="admin-breadcrumb">
+                    Staff Portal / Website Management /
+                    <%= definition.title %>
+                </p>
+            </header>
+
+            <div class="admin-content">
+
+                <div class="editor-toolbar">
+
+                    <a href="/admin/content"
+                       class="admin-button">
+                        ← Website Management
+                    </a>
+
+                    <a href="/admin/content/preview/<%= slug %>"
+                       class="admin-button">
+                        View Live Page ↗
+                    </a>
+
+                </div>
+
+                <section class="admin-welcome">
+
+                    <div class="admin-eyebrow">
+                        PAGE EDITOR
+                    </div>
+
+                    <h1><%= definition.title %></h1>
+
+                    <p>
+                        Edit individual website elements,
+                        save drafts and publish updates.
+                    </p>
+
+                </section>
+
+                <section class="admin-panel">
+
+                    <h2>Page Content</h2>
+
+                    <form class="editor-form"
+                          method="POST"
+                          action="/admin/content/manage/<%= slug %>/save">
+
+                        <input type="hidden"
+                               name="_csrf"
+                               value="<%= csrfToken %>">
+
+                        <% definition.fields.forEach(field => { %>
+
+                            <div class="form-group">
+
+                                <label for="<%= field.key %>">
+                                    <%= field.label %>
+                                </label>
+
+                                <% if (field.type === 'textarea') { %>
+
+                                    <textarea
+                                        id="<%= field.key %>"
+                                        name="<%= field.key %>"
+                                        maxlength="5000"
+                                        <%= canEdit ? '' : 'readonly' %>
+                                        required><%= values[field.key] %></textarea>
+
+                                <% } else { %>
+
+                                    <input
+                                        type="text"
+                                        id="<%= field.key %>"
+                                        name="<%= field.key %>"
+                                        value="<%= values[field.key] %>"
+                                        maxlength="500"
+                                        <%= canEdit ? '' : 'readonly' %>
+                                        required>
+
+                                <% } %>
+
+                            </div>
+
+                        <% }); %>
+
+                        <% if (canEdit) { %>
+
+                            <div class="editor-actions">
+
+                                <button type="submit"
+                                        name="action"
+                                        value="draft"
+                                        class="admin-button">
+                                    Save Draft
+                                </button>
+
+                                <button type="submit"
+                                        name="action"
+                                        value="publish"
+                                        class="admin-button"
+                                        style="background: #263c36;
+                                               color: white;"
+                                        onclick="return confirm('Publish these changes to the public website?')">
+                                    Publish Changes
+                                </button>
+
+                            </div>
+
+                        <% } %>
+
+                    </form>
+
+                </section>
+
+                <section class="admin-panel">
+
+                    <h2>Version History</h2>
+
+                    <% if (versions.length === 0) { %>
+
+                        <p>No saved versions yet.</p>
+
+                    <% } %>
+
+                    <% versions.forEach((version, index) => {
+
+                        let current = {};
+                        let previous = {};
+
+                        try {
+                            current = JSON.parse(version.body) || {};
+                        } catch {}
+
+                        if (versions[index + 1]) {
+                            try {
+                                previous = JSON.parse(versions[index + 1].body) || {};
+                            } catch {}
+                        }
+
+                        const changes = definition.fields.filter(field =>
+                            current[field.key] !== previous[field.key]
+                        );
+
+                        const summary = !versions[index + 1]
+                            ? 'Initial saved content'
+                            : changes.length
+                                ? changes.map(field => field.label).join(', ') + ' updated'
+                                : 'No content changes';
+
+                    %>
+                        <div class="version-row">
+
+                            <div>
+
+                                <strong>
+                                    Version <%= version.version_no %> — <%= summary %>
+                                </strong>
+
+                                <% if (versions[index + 1]) { %>
+
+                                    <% changes.forEach(field => { %>
+
+                                        <p style="font-size: 14px;
+                                            margin: 8px 0;
+                                            overflow-wrap: anywhere;">
+
+                                    <strong><%= field.label %>:</strong>
+
+                                    <span style="color: #a04430;">
+                                        <%= previous[field.key] || '(Empty)' %>
+                                    </span>
+
+                                    →
+
+                                    <span style="color: #263c36;">
+                                        <%= current[field.key] || '(Empty)' %>
+                                    </span>
+
+                                    </p>
+
+                                    <% }); %>
+
+                                <% } %>
+
+                                <p>
+                                    <%= new Date(version.created_at).toLocaleString() %>
+                                </p>
+
+                                <span class="status-badge">
+                                    <%= version.published_at
+                                        ? 'Published' : 'Draft' %>
+                                </span>
+
+                            </div>
+
+                            <% if (canEdit) { %>
+
+                                <form method="POST"
+                                      action="/admin/content/manage/<%= slug %>/restore">
+
+                                    <input type="hidden"
+                                           name="_csrf"
+                                           value="<%= csrfToken %>">
+
+                                    <input type="hidden"
+                                           name="version_id"
+                                           value="<%= version.version_id %>">
+
+                                    <button type="submit"
+                                            class="admin-button">
+                                        Restore as Draft
+                                    </button>
+
+                                </form>
+
+                            <% } %>
+
+                        </div>
+
+                    <% }); %>
+
+                </section>
+
+            </div>
+
+        </main>
+
+    </div>
+
+<script>
+    const scrollKey = 'contentEditorScroll:' + window.location.pathname;
+
+    document.querySelectorAll('form').forEach(form => {
+        form.addEventListener('submit', event => {
+            if (!event.defaultPrevented) {
+                sessionStorage.setItem(
+                    scrollKey,
+                    String(window.scrollY)
+                );
+            }
+        });
+    });
+
+    const savedPosition = sessionStorage.getItem(scrollKey);
+
+    if (savedPosition !== null) {
+        sessionStorage.removeItem(scrollKey);
+
+        window.addEventListener('load', () => {
+            window.scrollTo(0, Number(savedPosition));
+        });
+    }
+</script>
+
+</body>
+</html>

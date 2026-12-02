@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const router = express.Router();
 const db = require('../config/db');
 const { requireRole } = require('../middleware/auth');
+const { pages: websitePages, getDefaults } = require('../config/website-content');
 
 const statuses = [
     'new',
@@ -1075,6 +1076,244 @@ router.post('/content/:id/restore', canEdit,
     }
 );
 
+// WEBSITE PAGE EDITOR
+
+router.get('/content/manage/:slug', async (req, res, next) => {
+    try {
+        const slug = req.params.slug;
+
+        if (!Object.hasOwn(websitePages, slug)) {
+            return res.status(404).send(
+                'Editing for this page is coming soon.'
+            );
+        }
+
+        const definition = websitePages[slug];
+
+        const page = await db('src.content_pages')
+            .where('slug', slug)
+            .first();
+
+        let versions = [];
+        let values = getDefaults(slug);
+
+        if (page) {
+            versions = await db('src.content_versions')
+                .where('page_id', page.page_id)
+                .orderBy('version_no', 'desc');
+
+            if (versions.length > 0) {
+                try {
+                    const saved = JSON.parse(versions[0].body);
+
+                    for (const field of definition.fields) {
+                        if (typeof saved?.[field.key] === 'string') {
+                            values[field.key] = saved[field.key];
+                        }
+                    }
+                } catch {
+                    // Use default content for older text versions.
+                }
+            }
+        }
+
+        res.render('admin/content-editor', {
+            title: 'Edit ' + definition.title,
+            activePage: 'content',
+            slug,
+            definition,
+            values,
+            versions,
+            page
+        });
+
+    } catch (err) {
+        next(err);
+    }
+});
+
+// SAVE WEBSITE CONTENT
+
+router.post('/content/manage/:slug/save',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            const slug = req.params.slug;
+
+            if (!Object.hasOwn(websitePages, slug)) {
+                return res.status(404).send('Page not found.');
+            }
+
+            const definition = websitePages[slug];
+            const action = req.body.action;
+
+            if (!['draft', 'publish'].includes(action)) {
+                return res.status(400).send('Invalid action.');
+            }
+
+            const values = {};
+
+            for (const field of definition.fields) {
+                const value = req.body[field.key];
+                const maxLength = field.type === 'textarea'
+                    ? 5000 : 500;
+
+                if (
+                    typeof value !== 'string' ||
+                    !value.trim() ||
+                    value.length > maxLength
+                ) {
+                    return res.status(400).send(
+                        'Invalid value for ' + field.label
+                    );
+                }
+
+                values[field.key] = value.trim();
+            }
+
+            await db.transaction(async trx => {
+
+                await trx('src.content_pages')
+                    .insert({
+                        slug,
+                        title: definition.title,
+                        status: 'draft'
+                    })
+                    .onConflict('slug')
+                    .ignore();
+
+                const page = await trx('src.content_pages')
+                    .where('slug', slug)
+                    .forUpdate()
+                    .first();
+
+                const latest = await trx('src.content_versions')
+                    .where('page_id', page.page_id)
+                    .orderBy('version_no', 'desc')
+                    .first();
+
+                await trx('src.content_versions').insert({
+                    page_id: page.page_id,
+                    user_id: req.session.user.id,
+                    version_no: latest
+                        ? Number(latest.version_no) + 1 : 1,
+                    body: JSON.stringify(values),
+                    created_at: new Date(),
+                    published_at: action === 'publish'
+                        ? new Date() : null
+                });
+
+                if (action === 'publish') {
+                    await trx('src.content_pages')
+                        .where('page_id', page.page_id)
+                        .update({
+                            status: 'published'
+                        });
+                }
+            });
+
+            await audit(
+                req,
+                action === 'publish' ? 'publish' : 'save_draft',
+                'content_pages',
+                slug,
+                {
+                    page: definition.title,
+                    fields: Object.keys(values)
+                }
+            );
+
+            res.redirect(
+                '/admin/content/manage/' + slug
+            );
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+// RESTORE WEBSITE CONTENT
+
+router.post('/content/manage/:slug/restore',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            const slug = req.params.slug;
+            const versionId = req.body.version_id;
+
+            if (!Object.hasOwn(websitePages, slug)) {
+                return res.status(404).send('Page not found.');
+            }
+
+            if (
+                typeof versionId !== 'string' ||
+                !/^\d+$/.test(versionId)
+            ) {
+                return res.status(400).send('Invalid version.');
+            }
+
+            await db.transaction(async trx => {
+
+                const page = await trx('src.content_pages')
+                    .where('slug', slug)
+                    .forUpdate()
+                    .first();
+
+                if (!page) {
+                    throw Object.assign(
+                        new Error('Page not found.'),
+                        { status: 404 }
+                    );
+                }
+
+                const version = await trx('src.content_versions')
+                    .where('page_id', page.page_id)
+                    .where('version_id', versionId)
+                    .first();
+
+                if (!version) {
+                    throw Object.assign(
+                        new Error('Version not found.'),
+                        { status: 404 }
+                    );
+                }
+
+                const latest = await trx('src.content_versions')
+                    .where('page_id', page.page_id)
+                    .orderBy('version_no', 'desc')
+                    .first();
+
+                await trx('src.content_versions').insert({
+                    page_id: page.page_id,
+                    user_id: req.session.user.id,
+                    version_no: Number(latest.version_no) + 1,
+                    body: version.body,
+                    created_at: new Date(),
+                    published_at: null
+                });
+
+            });
+
+            await audit(
+                req,
+                'restore_draft',
+                'content_pages',
+                slug,
+                {
+                    page: websitePages[slug].title,
+                    restored_version_id: versionId
+                }
+            );
+
+            res.redirect('/admin/content/manage/' + slug);
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
 // WEBSITE PREVIEW
 
 router.get('/content/preview/:slug', (req, res) => {
@@ -1108,10 +1347,550 @@ router.get('/content/preview/:slug', (req, res) => {
     });
 });
 
+// UNIVERSITY APPLICATION REVIEW
+
+router.post('/university/milestones/:id/edit',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            const title = String(req.body.title || '').trim();
+            const dueDate = req.body.due_date;
+            const status = req.body.status;
+            const funding = Number(req.body.funding_amount);
+            const currency = req.body.currency;
+
+            const allowedStatuses = [
+                'Pending',
+                'In Progress',
+                'Completed'
+            ];
+
+            const allowedCurrencies = [
+                'SBD', 'USD', 'AUD', 'NZD'
+            ];
+
+            if (
+                !title ||
+                title.length > 200 ||
+                !dueDate ||
+                !allowedStatuses.includes(status) ||
+                typeof req.body.funding_amount !== 'string' ||
+                !req.body.funding_amount.trim() ||
+                !Number.isFinite(funding) ||
+                funding < 0 ||
+                !allowedCurrencies.includes(currency)
+            ) {
+                return res.status(400).send('Invalid milestone details.');
+            }
+
+            const milestone = await db('src.milestones')
+                .where('milestone_id', req.params.id)
+                .first();
+
+            if (!milestone) {
+                return res.status(404).send('Milestone not found.');
+            }
+
+            const data = {
+                title,
+                due_date: dueDate,
+                status,
+                funding_amount: funding,
+                currency,
+                paid_at: req.body.paid === '1'
+                    ? milestone.paid_at || new Date()
+                    : null
+            };
+
+            await db('src.milestones')
+                .where('milestone_id', req.params.id)
+                .update(data);
+
+            await audit(
+                req,
+                'update',
+                'milestones',
+                req.params.id,
+                data
+            );
+
+            res.redirect(
+                '/admin/university/applications/' +
+                milestone.application_id
+            );
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+router.post('/university/applications/:id/milestones/create',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            const title = String(req.body.title || '').trim();
+            const dueDate = req.body.due_date;
+            const status = req.body.status;
+            const funding = Number(req.body.funding_amount);
+            const currency = req.body.currency;
+
+            const allowedStatuses = [
+                'Pending',
+                'In Progress',
+                'Completed'
+            ];
+
+            const allowedCurrencies = [
+                'SBD', 'USD', 'AUD', 'NZD'
+            ];
+
+            if (
+                !title ||
+                title.length > 200 ||
+                !dueDate ||
+                !allowedStatuses.includes(status) ||
+                !Number.isFinite(funding) ||
+                funding < 0 ||
+                !allowedCurrencies.includes(currency)
+            ) {
+                return res.status(400).send('Invalid milestone details.');
+            }
+
+            const application = await db('src.applications')
+                .where('application_id', req.params.id)
+                .first();
+
+            if (!application) {
+                return res.status(404).send('Application not found.');
+            }
+
+            const [milestone] = await db('src.milestones')
+                .insert({
+                    application_id: application.application_id,
+                    title,
+                    due_date: dueDate,
+                    status,
+                    funding_amount: funding,
+                    currency,
+                    paid_at: null
+                })
+                .returning('milestone_id');
+
+            await audit(
+                req,
+                'create',
+                'milestones',
+                String(milestone.milestone_id),
+                {
+                    title,
+                    status,
+                    funding_amount: funding,
+                    currency
+                }
+            );
+
+            res.redirect(
+                '/admin/university/applications/' + req.params.id
+            );
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+router.post('/university/applications/:id/score',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            await db.transaction(async trx => {
+                const application = await trx('src.applications')
+                    .where('application_id', req.params.id)
+                    .forUpdate()
+                    .first();
+
+                if (!application) {
+                    throw Object.assign(
+                        new Error('Application not found.'),
+                        { status: 404 }
+                    );
+                }
+
+                const criteria = await trx('src.rubric_criteria')
+                    .where(
+                        'university_project_id',
+                        application.university_project_id
+                    );
+
+                for (const criterion of criteria) {
+                    const rawScore =
+                        req.body['score_' + criterion.criterion_id];
+
+                    const score = Number(rawScore);
+
+                    const comments = String(
+                        req.body['comments_' + criterion.criterion_id] || ''
+                    ).trim();
+
+                    if (
+                        typeof rawScore !== 'string' ||
+                        !rawScore.trim() ||
+                        !Number.isFinite(score) ||
+                        score < 0 ||
+                        score > Number(criterion.max_score) ||
+                        comments.length > 2000
+                    ) {
+                        throw Object.assign(
+                            new Error('Invalid evaluation score or comments.'),
+                            { status: 400 }
+                        );
+                    }
+
+                    const existing = await trx('src.application_scores')
+                        .where({
+                            application_id: application.application_id,
+                            criterion_id: criterion.criterion_id,
+                            user_id: req.session.user.id
+                        })
+                        .first();
+
+                    if (existing) {
+                        await trx('src.application_scores')
+                            .where('score_id', existing.score_id)
+                            .update({
+                                score,
+                                comments
+                            });
+                    } else {
+                        await trx('src.application_scores')
+                            .insert({
+                                application_id: application.application_id,
+                                criterion_id: criterion.criterion_id,
+                                user_id: req.session.user.id,
+                                score,
+                                comments
+                            });
+                    }
+                }
+            });
+
+            await audit(
+                req,
+                'evaluate',
+                'applications',
+                req.params.id,
+                { action: 'Saved application evaluation' }
+            );
+
+            res.redirect(
+                '/admin/university/applications/' + req.params.id
+            );
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+router.post('/university/applications/:id/status',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            const allowedStatuses = [
+                'Submitted',
+                'Under Review',
+                'Accepted',
+                'Rejected'
+            ];
+
+            const status = req.body.status;
+
+            if (!allowedStatuses.includes(status)) {
+                return res.status(400).send('Invalid application status.');
+            }
+
+            const updated = await db('src.applications')
+                .where('application_id', req.params.id)
+                .update({ status });
+
+            if (!updated) {
+                return res.status(404).send('Application not found.');
+            }
+
+            await audit(
+                req,
+                'update_status',
+                'applications',
+                req.params.id,
+                { status }
+            );
+
+            res.redirect(
+                '/admin/university/applications/' + req.params.id
+            );
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+router.get('/university/applications/:id', async (req, res, next) => {
+    try {
+        const application = await db('src.applications as a')
+            .join(
+                'src.university_projects as u',
+                'a.university_project_id',
+                'u.university_project_id'
+            )
+            .join(
+                'src.contacts as c',
+                'a.contact_id',
+                'c.contact_id'
+            )
+            .where('a.application_id', req.params.id)
+            .select(
+                'a.*',
+                'u.title as project_title',
+                'c.first_name',
+                'c.last_name',
+                'c.email'
+            )
+            .first();
+
+        if (!application) {
+            return res.status(404).send('Application not found.');
+        }
+
+        const criteria = await db('src.rubric_criteria')
+            .where(
+                'university_project_id',
+                application.university_project_id
+            )
+            .orderBy('criterion_id');
+
+        const scores = await db('src.application_scores')
+            .where('application_id', application.application_id)
+            .where('user_id', req.session.user.id);
+
+        const milestones = await db('src.milestones')
+            .where('application_id', application.application_id)
+            .orderBy('due_date');
+
+        res.render('admin/university-application', {
+            title: 'Review University Application',
+            activePage: 'university',
+            application,
+            criteria,
+            scores,
+            milestones
+        });
+
+    } catch (err) {
+        next(err);
+    }
+});
+
+// UNIVERSITY PROJECT MANAGEMENT
+
+const universityStatuses = [
+    'Draft',
+    'Open',
+    'Closed',
+    'Awarded'
+];
+
+function universityProjectData(body) {
+    return {
+        title: String(body.title || '').trim(),
+        description: String(body.description || '').trim(),
+        project_id: body.project_id || null,
+        deadline: body.deadline || null,
+        status: body.status
+    };
+}
+
+router.post('/university/create',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            const data = universityProjectData(req.body);
+
+            if (!data.title ||
+                data.title.length > 200 ||
+                !data.description ||
+                data.description.length > 5000 ||
+                !universityStatuses.includes(data.status)) {
+                return res.status(400).send('Invalid project details.');
+            }
+
+            const [project] = await db('src.university_projects')
+                .insert(data)
+                .returning('university_project_id');
+
+            await audit(
+                req,
+                'create',
+                'university_projects',
+                String(project.university_project_id),
+                data
+            );
+
+            res.redirect('/admin/university#projects');
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+router.post('/university/projects/:id/edit',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            const data = universityProjectData(req.body);
+
+            if (!data.title ||
+                data.title.length > 200 ||
+                !data.description ||
+                data.description.length > 5000 ||
+                !universityStatuses.includes(data.status)) {
+                return res.status(400).send('Invalid project details.');
+            }
+
+            const updated = await db('src.university_projects')
+                .where('university_project_id', req.params.id)
+                .update(data);
+
+            if (!updated) {
+                return res.status(404).send('Project not found.');
+            }
+
+            await audit(
+                req,
+                'update',
+                'university_projects',
+                req.params.id,
+                data
+            );
+
+            res.redirect('/admin/university#projects');
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+router.get('/university/create',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            const projects = await db('src.projects')
+                .orderBy('name');
+
+            res.render('admin/university-editor', {
+                title: 'Create University Project',
+                activePage: 'university',
+                project: null,
+                projects,
+                universityStatuses
+            });
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+router.get('/university/projects/:id/edit',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            const project = await db('src.university_projects')
+                .where('university_project_id', req.params.id)
+                .first();
+
+            if (!project) {
+                return res.status(404).send('Project not found.');
+            }
+
+            const projects = await db('src.projects')
+                .orderBy('name');
+
+            res.render('admin/university-editor', {
+                title: 'Edit University Project',
+                activePage: 'university',
+                project,
+                projects,
+                universityStatuses
+            });
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+router.get('/university', async (req, res, next) => {
+    try {
+        const universityProjects = await db(
+            'src.university_projects as u'
+        )
+            .leftJoin(
+                'src.projects as p',
+                'u.project_id',
+                'p.project_id'
+            )
+            .select(
+                'u.*',
+                'p.name as project_name'
+            )
+            .orderBy('u.title');
+
+        const projects = await db('src.projects')
+            .orderBy('name');
+
+        const applications = await db('src.applications as a')
+            .join(
+                'src.university_projects as u',
+                'a.university_project_id',
+                'u.university_project_id'
+            )
+            .select(
+                'a.*',
+                'u.title as project_title'
+            )
+            .orderBy('a.submitted_at', 'desc');
+
+        const criteria = await db('src.rubric_criteria')
+            .orderBy('criterion_id');
+
+        const scores = await db('src.application_scores');
+
+        const milestones = await db('src.milestones')
+            .orderBy('due_date');
+
+        res.render('admin/university', {
+            title: 'University Project Management',
+            activePage: 'university',
+            universityProjects,
+            projects,
+            applications,
+            criteria,
+            scores,
+            milestones
+        });
+
+    } catch (err) {
+        next(err);
+    }
+});
+
 // REMAINING ADMIN PAGES
 
 const pages = [
-    ['university', 'University Projects'],
     ['stories', 'Stories & Consent'],
     ['ai-assistant', 'AI Assistant'],
     ['staff', 'Staff Management'],
