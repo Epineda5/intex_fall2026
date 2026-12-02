@@ -250,15 +250,114 @@
 
                                 <% projectCriteria.forEach(criterion => { %>
 
-                                    <p>
-                                        <strong>
-                                            <%= criterion.name %>
-                                        </strong>
-                                        — Maximum:
-                                        <%= criterion.max_score %> points
-                                    </p>
+    <div class="project-card">
 
-                                <% }); %>
+        <p>
+            <strong><%= criterion.name %></strong>
+            — Maximum: <%= criterion.max_score %> points
+        </p>
+
+        <% if (canEdit) { %>
+
+            <details>
+
+                <summary>Edit Criterion</summary>
+
+                <form method="POST"
+                      action="/admin/university/rubric/<%= criterion.criterion_id %>/edit"
+                      style="margin-top: 16px;">
+
+                    <input type="hidden"
+                           name="_csrf"
+                           value="<%= csrfToken %>">
+
+                    <div class="form-group">
+
+                        <label>Criterion Name</label>
+
+                        <input type="text"
+                               name="name"
+                               maxlength="120"
+                               value="<%= criterion.name %>"
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label>Maximum Score</label>
+
+                        <input type="number"
+                               name="max_score"
+                               min="0.01"
+                               step="0.01"
+                               value="<%= criterion.max_score %>"
+                               required>
+
+                    </div>
+
+                    <button type="submit" class="admin-button">
+                        Save Criterion
+                    </button>
+
+                </form>
+
+            </details>
+
+        <% } %>
+
+    </div>
+
+<% }); %>
+
+<% if (canEdit) { %>
+
+    <details class="project-card">
+
+        <summary>+ Add Criterion</summary>
+
+        <form method="POST"
+              action="/admin/university/projects/<%= project.university_project_id %>/rubric/create"
+              style="margin-top: 16px;">
+
+            <input type="hidden"
+                   name="_csrf"
+                   value="<%= csrfToken %>">
+
+            <div class="form-group">
+
+                <label>Criterion Name</label>
+
+                <input type="text"
+                       name="name"
+                       maxlength="120"
+                       placeholder="e.g. Project Feasibility"
+                       required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Maximum Score</label>
+
+                <input type="number"
+                       name="max_score"
+                       min="0.01"
+                       step="0.01"
+                       placeholder="10"
+                       required>
+
+            </div>
+
+            <button type="submit" class="admin-button">
+                Add Criterion
+            </button>
+
+        </form>
+
+    </details>
+
+<% } %>
 
                             </details>
 

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> | SRCA</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+
+    <style>
+        .consent-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .consent-stat {
+            background: white;
+            border: 1px solid #d9d5c9;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .consent-stat h2 {
+            font-size: 32px;
+            margin: 8px 0;
+        }
+
+        .consent-card {
+            border: 1px solid #d9d5c9;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 16px 0;
+            background: white;
+            overflow-wrap: anywhere;
+        }
+
+        .consent-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .consent-navigation {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 24px 0;
+        }
+
+        .consent-status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .consent-active {
+            background: #e3f2e7;
+            color: #246b39;
+        }
+
+        .consent-inactive {
+            background: #fce5e5;
+            color: #a83232;
+        }
+
+        .consent-pending {
+            background: #fff0d5;
+            color: #936500;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-layout">
+
+        <%- include('sidebar') %>
+
+        <main class="admin-main">
+
+    <div style="
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 32px;
+    background: #fcfaf4;
+    border-bottom: 1px solid #d9d5c9;
+">
+    <span style="color: #62665d; font-size: 14px;">
+        Staff Portal / Stories & Consent
+    </span>
+
+    <a href="/admin" class="admin-button">Dashboard</a>
+</div>
+
+    <div class="admin-content">
+
+        <div class="admin-welcome">
+            <div class="label">Beneficiary Management</div>
+            <h1>Stories & Consent Management</h1>
+            <p>
+                Manage beneficiary stories, photo permissions
+                and consent records.
+            </p>
+        </div>
+
+            <%
+                function verifiedConsent(consent) {
+                    return consent.granted &&
+                        !consent.withdrawn_at &&
+                        (
+                            consent.is_minor === false ||
+                            (
+                                consent.is_minor === true &&
+                                consent.guardian_authorized &&
+                                consent.guardian_reference
+                            )
+                        );
+                }
+
+                const activeConsents = consents.filter(verifiedConsent);
+
+                const withdrawnConsents = consents.filter(
+                    consent => consent.withdrawn_at
+                );
+            %>
+
+            <div class="consent-grid">
+
+                <div class="consent-stat">
+                    <p>Verified Consent</p>
+                    <h2><%= activeConsents.length %></h2>
+                </div>
+
+                <div class="consent-stat">
+                    <p>Withdrawn Consent</p>
+                    <h2><%= withdrawnConsents.length %></h2>
+                </div>
+
+                <div class="consent-stat">
+                    <p>Photos</p>
+                    <h2><%= photos.length %></h2>
+                </div>
+
+                <div class="consent-stat">
+                    <p>Stories</p>
+                    <h2><%= stories.length %></h2>
+                </div>
+
+            </div>
+
+            <div class="consent-navigation">
+                <a href="#consents" class="admin-button">
+                    Consent Records
+                </a>
+
+                <a href="#photos" class="admin-button">
+                    Photos
+                </a>
+
+                <a href="#stories" class="admin-button">
+                    Beneficiary Stories
+                </a>
+            </div>
+
+            <section id="consents" class="admin-panel">
+
+                <div class="consent-header">
+                    <h2>Consent Records</h2>
+                </div>
+
+                <p>
+                    Review beneficiary permissions and guardian
+                    authorization before publishing content.
+                </p>
+
+                <% if (!consents.length) { %>
+                    <p>No consent records found.</p>
+                <% } %>
+
+                <% consents.forEach(consent => { %>
+
+                    <div class="consent-card">
+
+                        <div class="consent-header">
+
+                            <h3><%= consent.subject_reference %></h3>
+
+                            <% if (consent.withdrawn_at) { %>
+
+                                <span class="consent-status consent-inactive">
+                                    Withdrawn
+                                </span>
+
+                            <% } else if (!consent.granted) { %>
+
+                                <span class="consent-status consent-inactive">
+                                    Not Granted
+                                </span>
+
+                            <% } else if (verifiedConsent(consent)) { %>
+
+                                <span class="consent-status consent-active">
+                                    Verified
+                                </span>
+
+                            <% } else { %>
+
+                                <span class="consent-status consent-pending">
+                                    Needs Verification
+                                </span>
+
+                            <% } %>
+
+                        </div>
+
+                        <p>
+                            <strong>Project:</strong>
+                            <%= consent.project_name %>
+                        </p>
+
+                        <p>
+                            <strong>Consent Scope:</strong>
+                            <%= consent.scope %>
+                        </p>
+
+                        <p>
+                            <strong>Recorded:</strong>
+                            <%= dateLabel(consent.recorded_at) %>
+                        </p>
+
+                        <p>
+                            <strong>Beneficiary Age Group:</strong>
+                            <%= consent.is_minor === null
+                                ? 'Not verified'
+                                : consent.is_minor
+                                    ? 'Minor'
+                                    : 'Adult' %>
+                        </p>
+
+                        <% if (consent.is_minor === true) { %>
+
+                            <p>
+                                <strong>Guardian Reference:</strong>
+                                <%= consent.guardian_reference || 'Missing' %>
+                            </p>
+
+                            <p>
+                                <strong>Guardian Authorization:</strong>
+                                <%= consent.guardian_authorized
+                                    ? 'Confirmed'
+                                    : 'Not confirmed' %>
+                            </p>
+
+                        <% } %>
+
+                        <% if (consent.withdrawn_at) { %>
+
+                            <p>
+                                <strong>Withdrawn:</strong>
+                                <%= dateLabel(consent.withdrawn_at) %>
+                            </p>
+
+                        <% } %>
+
+                    </div>
+
+                <% }); %>
+
+            </section>
+
+            <section id="photos" class="admin-panel">
+
+                <h2>Photo Library</h2>
+
+                <p>
+                    Review photo records and their associated permissions.
+                </p>
+
+                <% if (!photos.length) { %>
+                    <p>No photos found.</p>
+                <% } %>
+
+                <% photos.forEach(photo => { %>
+
+                    <%
+                        const linkedConsents = photoConsents
+                            .filter(link => link.photo_id === photo.photo_id)
+                            .map(link => consents.find(
+                                consent =>
+                                    consent.consent_id === link.consent_id
+                            ));
+
+                        const permissionsVerified =
+                            linkedConsents.length > 0 &&
+                            linkedConsents.every(
+                                consent => consent &&
+                                    verifiedConsent(consent)
+                            );
+                    %>
+
+                    <div class="consent-card">
+
+                        <div class="consent-header">
+
+                            <h3><%= photo.caption || 'Untitled Photo' %></h3>
+
+                            <span class="consent-status
+                                <%= permissionsVerified
+                                    ? 'consent-active'
+                                    : 'consent-pending' %>">
+
+                                <%= permissionsVerified
+                                    ? 'Linked Consent Verified'
+                                    : 'Needs Consent Review' %>
+
+                            </span>
+
+                        </div>
+
+                        <p>
+                            <strong>Project:</strong>
+                            <%= photo.project_name %>
+                        </p>
+
+                        <p>
+                            <strong>Captured:</strong>
+                            <%= dateLabel(photo.captured_at) %>
+                        </p>
+
+                        <p>
+                            <strong>Upload Status:</strong>
+                            <%= photo.upload_status %>
+                        </p>
+
+                        <p>
+                            <strong>Linked Consent Records:</strong>
+                            <%= linkedConsents.length %>
+                        </p>
+
+                    </div>
+
+                <% }); %>
+
+            </section>
+
+            <section id="stories" class="admin-panel">
+
+                <h2>Beneficiary Stories</h2>
+
+                <p>
+                    Manage stories intended for the public website.
+                </p>
+
+                <% if (!stories.length) { %>
+                    <p>No beneficiary stories have been created yet.</p>
+                <% } %>
+
+                <% stories.forEach(story => { %>
+
+                    <div class="consent-card">
+
+                        <div class="consent-header">
+
+                            <h3><%= story.title %></h3>
+
+                            <span class="consent-status consent-pending">
+                                <%= story.status %>
+                            </span>
+
+                        </div>
+
+                        <p>
+                            <strong>Slug:</strong>
+                            <%= story.slug %>
+                        </p>
+
+                    </div>
+
+                <% }); %>
+
+            </section>
+
+        </main>
+
+    </div>
+</body>
+</html>

@@ -1694,6 +1694,138 @@ router.get('/university/applications/:id', async (req, res, next) => {
 
 // UNIVERSITY PROJECT MANAGEMENT
 
+// CREATE RUBRIC CRITERION
+
+router.post('/university/projects/:id/rubric/create',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            const name = String(req.body.name || '').trim();
+            const maxScore = Number(req.body.max_score);
+
+            if (
+                !name ||
+                name.length > 120 ||
+                !Number.isFinite(maxScore) ||
+                maxScore <= 0 ||
+                maxScore > 1000
+            ) {
+                return res.status(400).send('Invalid rubric details.');
+            }
+
+            const project = await db('src.university_projects')
+                .where('university_project_id', req.params.id)
+                .first();
+
+            if (!project) {
+                return res.status(404).send('Project not found.');
+            }
+
+            const [criterion] = await db('src.rubric_criteria')
+                .insert({
+                    university_project_id: project.university_project_id,
+                    name,
+                    max_score: maxScore
+                })
+                .returning('criterion_id');
+
+            await audit(
+                req,
+                'create',
+                'rubric_criteria',
+                String(criterion.criterion_id),
+                {
+                    name,
+                    max_score: maxScore
+                }
+            );
+
+            res.redirect('/admin/university#projects');
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+
+// EDIT RUBRIC CRITERION
+
+router.post('/university/rubric/:id/edit',
+    requireRole('admin', 'editor'),
+    async (req, res, next) => {
+        try {
+            const name = String(req.body.name || '').trim();
+            const maxScore = Number(req.body.max_score);
+
+            if (
+                !name ||
+                name.length > 120 ||
+                !Number.isFinite(maxScore) ||
+                maxScore <= 0 ||
+                maxScore > 1000
+            ) {
+                return res.status(400).send('Invalid rubric details.');
+            }
+
+            await db.transaction(async trx => {
+
+                const criterion = await trx('src.rubric_criteria')
+                    .where('criterion_id', req.params.id)
+                    .forUpdate()
+                    .first();
+
+                if (!criterion) {
+                    throw Object.assign(
+                        new Error('Criterion not found.'),
+                        { status: 404 }
+                    );
+                }
+
+                const highestScore = await trx('src.application_scores')
+                    .where('criterion_id', req.params.id)
+                    .max('score as highest')
+                    .first();
+
+                if (
+                    highestScore.highest !== null &&
+                    maxScore < Number(highestScore.highest)
+                ) {
+                    throw Object.assign(
+                        new Error(
+                            'Maximum score cannot be lower than an existing evaluation score.'
+                        ),
+                        { status: 400 }
+                    );
+                }
+
+                await trx('src.rubric_criteria')
+                    .where('criterion_id', req.params.id)
+                    .update({
+                        name,
+                        max_score: maxScore
+                    });
+            });
+
+            await audit(
+                req,
+                'update',
+                'rubric_criteria',
+                req.params.id,
+                {
+                    name,
+                    max_score: maxScore
+                }
+            );
+
+            res.redirect('/admin/university#projects');
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
 const universityStatuses = [
     'Draft',
     'Open',
@@ -1888,10 +2020,67 @@ router.get('/university', async (req, res, next) => {
     }
 });
 
+// STORIES & CONSENT MANAGEMENT
+
+router.get('/stories', async (req, res, next) => {
+    try {
+        const consents = await db('src.consents as c')
+            .join('src.field_entries as e',
+                'c.entry_id', 'e.entry_id')
+            .join('src.projects as p',
+                'e.project_id', 'p.project_id')
+            .select(
+                'c.*',
+                'p.name as project_name'
+            )
+            .orderBy('c.recorded_at', 'desc');
+
+        const photos = await db('src.photos as ph')
+            .join('src.field_entries as e',
+                'ph.entry_id', 'e.entry_id')
+            .join('src.projects as p',
+                'e.project_id', 'p.project_id')
+            .select(
+                'ph.*',
+                'p.name as project_name'
+            )
+            .orderBy('ph.captured_at', 'desc');
+
+        const photoConsents = await db('src.photo_consents');
+
+        const entries = await db('src.field_entries as e')
+            .join('src.projects as p',
+                'e.project_id', 'p.project_id')
+            .select(
+                'e.entry_id',
+                'e.observed_at',
+                'e.review_status',
+                'p.name as project_name'
+            )
+            .orderBy('e.observed_at', 'desc');
+
+        const stories = await db('src.content_pages')
+            .where('slug', 'like', 'story-%')
+            .orderBy('title');
+
+        res.render('admin/stories', {
+            title: 'Stories & Consent Management',
+            activePage: 'stories',
+            consents,
+            photos,
+            photoConsents,
+            entries,
+            stories
+        });
+
+    } catch (err) {
+        next(err);
+    }
+});
+
 // REMAINING ADMIN PAGES
 
 const pages = [
-    ['stories', 'Stories & Consent'],
     ['ai-assistant', 'AI Assistant'],
     ['staff', 'Staff Management'],
     ['audit-log', 'Audit Log']
