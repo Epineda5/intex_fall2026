@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> | SRCA</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <main class="login-container">
+        <section class="login-card">
+
+            <h1>Multi-Factor Authentication</h1>
+
+            <% if (setup) { %>
+
+                <p>
+                    Set up your authenticator app to secure
+                    your staff account.
+                </p>
+
+                <p>
+                    Open Google Authenticator, Microsoft
+                    Authenticator, or another compatible
+                    authenticator app and scan this QR code.
+                </p>
+
+                <% if (qrCode) { %>
+                    <img
+                        src="<%= qrCode %>"
+                        alt="MFA setup QR code"
+                        style="width: 200px; height: 200px; object-fit: contain;"
+                    >
+                <% } %>
+
+                <details>
+                    <summary>Enter setup key manually</summary>
+                    <p><%= setupSecret %></p>
+                </details>
+
+            <% } else { %>
+
+                <p>
+                    Open your authenticator app and enter
+                    your six-digit verification code.
+                </p>
+
+            <% } %>
+
+            <% if (error) { %>
+                <p class="error-message">
+                    <%= error %>
+                </p>
+            <% } %>
+
+            <form action="/staff-mfa" method="POST">
+
+                <input
+                    type="hidden"
+                    name="csrfToken"
+                    value="<%= csrfToken %>"
+                >
+
+                <div class="form-group">
+                    <label for="token">
+                        Verification Code
+                    </label>
+
+                    <input
+                        type="text"
+                        id="token"
+                        name="token"
+                        inputmode="numeric"
+                        autocomplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        maxlength="6"
+                        placeholder="000000"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Verify and Sign In
+                </button>
+
+            </form>
+
+            <p>
+                <a href="/staff-login">Return to Login</a>
+            </p>
+
+        </section>
+    </main>
+
+</body>
+</html>

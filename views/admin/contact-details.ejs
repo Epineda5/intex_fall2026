@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title><%= title %> | SRCA</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+
+</head>
+
+<body class="admin-body">
+
+    <div class="admin-layout">
+
+        <%- include('sidebar') %>
+
+        <main class="admin-main">
+
+            <header class="admin-header">
+
+                <p class="admin-breadcrumb">
+                    Staff Portal / CRM / Contact Details
+                </p>
+
+                <a href="/admin/crm" class="admin-button">
+                    Back to CRM
+                </a>
+
+            </header>
+
+            <div class="admin-content">
+
+                <section class="admin-welcome">
+
+                    <div class="admin-eyebrow">
+                        CONTACT PROFILE
+                    </div>
+
+                    <h1>
+                        <%= contact.first_name %>
+                        <%= contact.last_name %>
+                    </h1>
+
+                    <p>
+                        <%= contact.contact_type %> |
+                        <%= contact.organization || 'Independent contact' %>
+                    </p>
+
+                </section>
+
+                <section class="admin-panel">
+
+                    <h2>Contact Information</h2>
+
+                    <form
+                        method="POST"
+                        action="/admin/crm/contacts/<%= contact.contact_id %>/update">
+
+                        <input
+                            type="hidden"
+                            name="_csrf"
+                            value="<%= csrfToken %>">
+
+                        <fieldset <%= canEdit ? '' : 'disabled' %>>
+
+                            <div class="form-grid">
+
+                                <div class="form-group">
+
+                                    <label>First Name</label>
+
+                                    <input
+                                        type="text"
+                                        name="first_name"
+                                        maxlength="80"
+                                        value="<%= contact.first_name %>"
+                                        required>
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>Last Name</label>
+
+                                    <input
+                                        type="text"
+                                        name="last_name"
+                                        maxlength="80"
+                                        value="<%= contact.last_name %>"
+                                        required>
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>Email</label>
+
+                                    <input
+                                        type="email"
+                                        name="email"
+                                        maxlength="254"
+                                        value="<%= contact.email %>"
+                                        required>
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>Phone</label>
+
+                                    <input
+                                        type="tel"
+                                        name="phone"
+                                        maxlength="40"
+                                        value="<%= contact.phone || '' %>">
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>Organization</label>
+
+                                    <input
+                                        type="text"
+                                        name="organization"
+                                        maxlength="150"
+                                        value="<%= contact.organization || '' %>">
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>Contact Type</label>
+
+                                    <select name="contact_type">
+
+                                        <% contactTypes.forEach(type => { %>
+
+                                            <option
+                                                value="<%= type %>"
+                                                <%= contact.contact_type === type ? 'selected' : '' %>>
+
+                                                <%= type %>
+
+                                            </option>
+
+                                        <% }) %>
+
+                                    </select>
+
+                                </div>
+
+                            </div>
+
+                        </fieldset>
+
+                        <% if (canEdit) { %>
+
+                            <button type="submit" class="admin-button">
+                                Save Contact
+                            </button>
+
+                        <% } %>
+
+                    </form>
+
+                </section>
+
+                <section class="admin-panel">
+
+                    <h2>Inquiry History (<%= inquiries.length %>)</h2>
+
+                    <% if (inquiries.length === 0) { %>
+
+                        <p>This contact has no inquiries.</p>
+
+                    <% } %>
+
+                    <% inquiries.forEach(inquiry => { %>
+
+                        <article class="admin-panel">
+
+                            <h3><%= inquiry.subject %></h3>
+
+                            <p>
+                                Received:
+                                <%= dateLabel(inquiry.received_at) %>
+                            </p>
+
+                            <p>
+                                Response due:
+                                <%= dateLabel(inquiry.due_at) %>
+                            </p>
+
+                            <form
+                                method="POST"
+                                action="/admin/crm/inquiries/<%= inquiry.inquiry_id %>/update">
+
+                                <input
+                                    type="hidden"
+                                    name="_csrf"
+                                    value="<%= csrfToken %>">
+
+                                <fieldset <%= canEdit ? '' : 'disabled' %>>
+
+                                    <div class="form-group">
+
+                                        <label>Subject</label>
+
+                                        <input
+                                            type="text"
+                                            name="subject"
+                                            maxlength="200"
+                                            value="<%= inquiry.subject %>"
+                                            required>
+
+                                    </div>
+
+                                    <div class="form-group">
+
+                                        <label>Original Message</label>
+
+                                        <textarea
+                                            name="message"
+                                            rows="4"
+                                            required><%= inquiry.message %></textarea>
+
+                                    </div>
+
+                                    <div class="form-grid">
+
+                                        <div class="form-group">
+
+                                            <label>Status</label>
+
+                                            <select name="status">
+
+                                                <% statuses.forEach(status => { %>
+
+                                                    <option
+                                                        value="<%= status %>"
+                                                        <%= inquiry.status === status ? 'selected' : '' %>>
+
+                                                        <%= status %>
+
+                                                    </option>
+
+                                                <% }) %>
+
+                                            </select>
+
+                                        </div>
+
+                                        <div class="form-group">
+
+                                            <label>Pillar / Category</label>
+
+                                            <select name="category">
+
+                                                <% categories.forEach(category => { %>
+
+                                                    <option
+                                                        value="<%= category %>"
+                                                        <%= inquiry.category === category ? 'selected' : '' %>>
+
+                                                        <%= category %>
+
+                                                    </option>
+
+                                                <% }) %>
+
+                                            </select>
+
+                                        </div>
+
+                                        <div class="form-group">
+
+                                            <label>Assigned Staff</label>
+
+                                            <select name="assigned_to">
+
+                                                <option value="">
+                                                    Unassigned
+                                                </option>
+
+                                                <% staff.forEach(member => { %>
+
+                                                    <option
+                                                        value="<%= member.user_id %>"
+                                                        <%= inquiry.assigned_to === member.user_id ? 'selected' : '' %>>
+
+                                                        <%= member.display_name %>
+
+                                                    </option>
+
+                                                <% }) %>
+
+                                            </select>
+
+                                        </div>
+
+                                    </div>
+
+                                </fieldset>
+
+                                <% if (canEdit) { %>
+
+                                    <button type="submit" class="admin-button">
+                                        Save Inquiry
+                                    </button>
+
+                                <% } %>
+
+                            </form>
+
+                            <h3>Messages & Internal Notes</h3>
+
+                            <% const history = messages.filter(message =>
+                                String(message.inquiry_id) === String(inquiry.inquiry_id)
+                            ); %>
+
+                            <% if (history.length === 0) { %>
+
+                                <p>No messages or notes yet.</p>
+
+                            <% } %>
+
+                            <% history.forEach(message => { %>
+
+                                <div class="admin-panel">
+
+                                    <strong>
+                                        <%= message.direction === 'internal'
+                                            ? 'Internal Note'
+                                            : message.direction %>
+                                    </strong>
+
+                                    <p><%= message.body %></p>
+
+                                    <small>
+                                        <%= message.display_name || 'Unattributed' %>
+                                        |
+                                        <%= dateLabel(message.created_at) %>
+                                        |
+                                        <%= message.status %>
+                                    </small>
+
+                                </div>
+
+                            <% }) %>
+
+                            <% if (canEdit) { %>
+
+                                <form
+                                    method="POST"
+                                    action="/admin/crm/inquiries/<%= inquiry.inquiry_id %>/notes">
+
+                                    <input
+                                        type="hidden"
+                                        name="_csrf"
+                                        value="<%= csrfToken %>">
+
+                                    <div class="form-group">
+
+                                        <label>Add Internal Note</label>
+
+                                        <textarea
+                                            name="note"
+                                            rows="3"
+                                            maxlength="10000"
+                                            placeholder="Record a conversation or follow-up..."
+                                            required></textarea>
+
+                                    </div>
+
+                                    <button type="submit" class="admin-button">
+                                        Save Note
+                                    </button>
+
+                                </form>
+
+                            <% } %>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <% if (canEdit) { %>
+
+                    <section class="admin-panel">
+
+                        <h2>Create New Inquiry</h2>
+
+                        <form
+                            method="POST"
+                            action="/admin/crm/contacts/<%= contact.contact_id %>/inquiries">
+
+                            <input
+                                type="hidden"
+                                name="_csrf"
+                                value="<%= csrfToken %>">
+
+                            <div class="form-group">
+
+                                <label>Subject</label>
+
+                                <input
+                                    type="text"
+                                    name="subject"
+                                    maxlength="200"
+                                    required>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label>Pillar / Category</label>
+
+                                <select name="category" required>
+
+                                    <% categories.forEach(category => { %>
+
+                                        <option value="<%= category %>">
+                                            <%= category %>
+                                        </option>
+
+                                    <% }) %>
+
+                                </select>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label>Message</label>
+
+                                <textarea
+                                    name="message"
+                                    rows="5"
+                                    required></textarea>
+
+                            </div>
+
+                            <button type="submit" class="admin-button">
+                                Create Inquiry
+                            </button>
+
+                        </form>
+
+                    </section>
+
+                <% } %>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <script src="/js/admin.js"></script>
+
+</body>
+
+</html>

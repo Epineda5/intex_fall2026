@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title><%= title %> | SRCA</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+
+</head>
+
+<body class="admin-body">
+
+    <div class="admin-layout">
+
+        <%- include('sidebar') %>
+
+        <main class="admin-main">
+
+            <header class="admin-header">
+
+                <p class="admin-breadcrumb">
+                    Staff Portal / Contacts & Inquiries
+                </p>
+
+                <a href="/admin" class="admin-button">
+                    Dashboard
+                </a>
+
+            </header>
+
+            <div class="admin-content">
+
+                <section class="admin-welcome">
+
+                    <div class="admin-eyebrow">
+                        RELATIONSHIP MANAGEMENT
+                    </div>
+
+                    <h1>Contacts & Inquiries</h1>
+
+                    <p>
+                        Manage donors, partners, volunteers,
+                        universities and incoming requests.
+                    </p>
+
+                </section>
+
+                <% if (databaseError) { %>
+
+                    <section class="admin-panel">
+                        <p><%= databaseError %></p>
+                    </section>
+
+                <% } %>
+
+                <section class="metric-grid">
+
+                    <% statuses.forEach(status => { %>
+
+                        <article class="metric-card">
+
+                            <p><%= status.toUpperCase() %></p>
+
+                            <h2>
+                                <%= databaseError ? '—' : summary[status] || 0 %>
+                            </h2>
+
+                            <a href="/admin/crm?status=<%= encodeURIComponent(status) %>">
+                                View inquiries →
+                            </a>
+
+                        </article>
+
+                    <% }) %>
+
+                </section>
+
+                <section class="admin-panel">
+
+                    <h2>Search & Filter</h2>
+
+                    <form method="GET" action="/admin/crm">
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+
+                                <label for="search">Search</label>
+
+                                <input
+                                    type="search"
+                                    id="search"
+                                    name="search"
+                                    value="<%= filters.search %>"
+                                    placeholder="Name, email or subject">
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="status">Status</label>
+
+                                <select id="status" name="status">
+
+                                    <option value="">All statuses</option>
+
+                                    <% statuses.forEach(status => { %>
+
+                                        <option
+                                            value="<%= status %>"
+                                            <%= filters.status === status ? 'selected' : '' %>>
+
+                                            <%= status %>
+
+                                        </option>
+
+                                    <% }) %>
+
+                                </select>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="type">Contact Type</label>
+
+                                <select id="type" name="type">
+
+                                    <option value="">All types</option>
+
+                                    <% contactTypes.forEach(type => { %>
+
+                                        <option
+                                            value="<%= type %>"
+                                            <%= filters.type === type ? 'selected' : '' %>>
+
+                                            <%= type %>
+
+                                        </option>
+
+                                    <% }) %>
+
+                                </select>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="category">Pillar / Category</label>
+
+                                <select id="category" name="category">
+
+                                    <option value="">All categories</option>
+
+                                    <% categories.forEach(category => { %>
+
+                                        <option
+                                            value="<%= category %>"
+                                            <%= filters.category === category ? 'selected' : '' %>>
+
+                                            <%= category %>
+
+                                        </option>
+
+                                    <% }) %>
+
+                                </select>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="owner">Assigned Staff</label>
+
+                                <select id="owner" name="owner">
+
+                                    <option value="">All staff</option>
+
+                                    <option
+                                        value="unassigned"
+                                        <%= filters.owner === 'unassigned' ? 'selected' : '' %>>
+
+                                        Unassigned
+
+                                    </option>
+
+                                    <% staff.forEach(member => { %>
+
+                                        <option
+                                            value="<%= member.user_id %>"
+                                            <%= filters.owner === member.user_id ? 'selected' : '' %>>
+
+                                            <%= member.display_name %>
+
+                                        </option>
+
+                                    <% }) %>
+
+                                </select>
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label>
+
+                                    <input
+                                        type="checkbox"
+                                        name="overdue"
+                                        value="true"
+                                        <%= filters.overdue === 'true' ? 'checked' : '' %>>
+
+                                    Overdue inquiries only
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                        <button type="submit" class="admin-button">
+                            Apply Filters
+                        </button>
+
+                        <a href="/admin/crm" class="admin-button">
+                            Clear Filters
+                        </a>
+
+                    </form>
+
+                </section>
+
+                <section class="admin-panel">
+
+                    <div class="panel-header">
+
+                        <h2>Inquiries (<%= inquiries.length %>)</h2>
+
+                        <% if (isAdmin && !databaseError) { %>
+
+                            <form method="GET" action="/admin/crm/export">
+
+                                <% Object.entries(filters).forEach(([key, value]) => { %>
+
+                                    <input
+                                        type="hidden"
+                                        name="<%= key %>"
+                                        value="<%= value %>">
+
+                                <% }) %>
+
+                                <button type="submit" class="admin-button">
+                                    Export CSV
+                                </button>
+
+                            </form>
+
+                        <% } %>
+
+                    </div>
+
+                    <% if (inquiries.length === 0) { %>
+
+                        <p>No inquiries found.</p>
+
+                    <% } else { %>
+
+                        <div class="table-responsive">
+
+                            <table class="admin-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>Contact</th>
+                                        <th>Subject</th>
+                                        <th>Type</th>
+                                        <th>Category</th>
+                                        <th>Status</th>
+                                        <th>Owner</th>
+                                        <th>Received</th>
+                                        <th>Due</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    <% inquiries.forEach(inquiry => { %>
+
+                                        <tr>
+
+                                            <td>
+                                                <%= inquiry.first_name %>
+                                                <%= inquiry.last_name %>
+                                            </td>
+
+                                            <td><%= inquiry.subject %></td>
+
+                                            <td><%= inquiry.contact_type %></td>
+
+                                            <td><%= inquiry.category || 'General' %></td>
+
+                                            <td>
+                                                <span class="status-badge">
+                                                    <%= inquiry.status %>
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <%= inquiry.owner_name || 'Unassigned' %>
+                                            </td>
+
+                                            <td>
+                                                <%= dateLabel(inquiry.received_at) %>
+                                            </td>
+
+                                            <td>
+                                                <%= dateLabel(inquiry.due_at) %>
+                                            </td>
+
+                                            <td>
+
+                                                <a href="/admin/crm/contacts/<%= inquiry.contact_id %>">
+                                                    View Details
+                                                </a>
+
+                                            </td>
+
+                                        </tr>
+
+                                    <% }) %>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    <% } %>
+
+                </section>
+
+                <section class="admin-panel">
+
+                    <h2>Contacts (<%= contacts.length %>)</h2>
+
+                    <% if (contacts.length === 0) { %>
+
+                        <p>No contacts found.</p>
+
+                    <% } else { %>
+
+                        <div class="table-responsive">
+
+                            <table class="admin-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Organization</th>
+                                        <th>Type</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    <% contacts.forEach(contact => { %>
+
+                                        <tr>
+
+                                            <td>
+                                                <%= contact.first_name %>
+                                                <%= contact.last_name %>
+                                            </td>
+
+                                            <td><%= contact.email %></td>
+
+                                            <td>
+                                                <%= contact.organization || '—' %>
+                                            </td>
+
+                                            <td><%= contact.contact_type %></td>
+
+                                            <td>
+
+                                                <a href="/admin/crm/contacts/<%= contact.contact_id %>">
+                                                    View Contact
+                                                </a>
+
+                                            </td>
+
+                                        </tr>
+
+                                    <% }) %>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    <% } %>
+
+                </section>
+
+                <% if (canEdit && !databaseError) { %>
+
+                    <section class="admin-panel">
+
+                        <h2>Add New Contact</h2>
+
+                        <form method="POST" action="/admin/crm/contacts">
+
+                            <input
+                                type="hidden"
+                                name="_csrf"
+                                value="<%= csrfToken %>">
+
+                            <div class="form-grid">
+
+                                <div class="form-group">
+
+                                    <label>First Name</label>
+
+                                    <input
+                                        type="text"
+                                        name="first_name"
+                                        maxlength="80"
+                                        required>
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>Last Name</label>
+
+                                    <input
+                                        type="text"
+                                        name="last_name"
+                                        maxlength="80"
+                                        required>
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>Email</label>
+
+                                    <input
+                                        type="email"
+                                        name="email"
+                                        maxlength="254"
+                                        required>
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>Phone</label>
+
+                                    <input
+                                        type="tel"
+                                        name="phone"
+                                        maxlength="40">
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>Organization</label>
+
+                                    <input
+                                        type="text"
+                                        name="organization"
+                                        maxlength="150">
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>Contact Type</label>
+
+                                    <select name="contact_type" required>
+
+                                        <% contactTypes.forEach(type => { %>
+
+                                            <option value="<%= type %>">
+                                                <%= type %>
+                                            </option>
+
+                                        <% }) %>
+
+                                    </select>
+
+                                </div>
+
+                            </div>
+
+                            <button type="submit" class="admin-button">
+                                Create Contact
+                            </button>
+
+                        </form>
+
+                    </section>
+
+                <% } %>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <script src="/js/admin.js"></script>
+
+</body>
+
+</html>

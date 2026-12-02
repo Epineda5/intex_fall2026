@@ -1,23 +1,782 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
+const db = require('../config/db');
+const { requireRole } = require('../middleware/auth');
 
-router.get('/', (req, res) => {
-    res.render('admin/dashboard', {
-        title: 'Admin Dashboard',
-        activePage: 'dashboard',
-        metrics: {
-            peopleServed: null,
-            activeProjects: null,
-            activeBusinesses: null,
-            newInquiries: null,
-            pendingReviews: null,
-            overdueInquiries: null
+const statuses = [
+    'new',
+    'contacted',
+    'in conversation',
+    'partner-donor',
+    'closed'
+];
+
+const contactTypes = [
+    'donor',
+    'partner',
+    'volunteer',
+    'university',
+    'general',
+    'other'
+];
+
+const categories = [
+    'education',
+    'basic human needs',
+    'job creation',
+    'university',
+    'general'
+];
+
+const canEdit = requireRole('admin', 'editor');
+const adminOnly = requireRole('admin');
+
+function table(name) {
+    return db.withSchema('src').table(name);
+}
+
+function clean(value) {
+    return String(value || '').trim();
+}
+
+function dateLabel(value) {
+    return value
+        ? new Date(value).toLocaleDateString('en-US')
+        : '—';
+}
+
+function validId(value) {
+    return /^-?\d+$/.test(String(value));
+}
+
+function staffId(req) {
+    const id = req.session.user.id;
+
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+        .test(String(id)) ? id : null;
+}
+
+function fiveBusinessDays() {
+    const date = new Date();
+    let days = 0;
+
+    while (days < 5) {
+        date.setUTCDate(date.getUTCDate() + 1);
+
+        if (date.getUTCDay() !== 0 &&
+            date.getUTCDay() !== 6) {
+            days++;
         }
+    }
+
+    return date;
+}
+
+function overdue(query) {
+    return query
+        .whereNot('i.status', 'closed')
+        .whereNotNull('i.due_at')
+        .where('i.due_at', '<', new Date())
+        .whereNotExists(function () {
+            this.select(db.raw('1'))
+                .from('src.inquiry_messages as m')
+                .whereRaw('m.inquiry_id = i.inquiry_id')
+                .where('m.direction', 'outbound')
+                .where('m.status', 'sent')
+                .whereNotNull('m.sent_at');
+        });
+}
+
+function inquiryQuery() {
+    return db('src.inquiries as i')
+        .join(
+            'src.contacts as c',
+            'i.contact_id',
+            'c.contact_id'
+        )
+        .leftJoin(
+            'src.staff_users as s',
+            'i.assigned_to',
+            's.user_id'
+        )
+        .select(
+            'i.*',
+            'c.first_name',
+            'c.last_name',
+            'c.email',
+            'c.contact_type',
+            'c.organization',
+            's.display_name as owner_name'
+        );
+}
+
+function filteredInquiries(filters) {
+    const query = inquiryQuery();
+
+    if (filters.search) {
+        const search = `%${filters.search}%`;
+
+        query.where(function () {
+            this.whereILike('c.first_name', search)
+                .orWhereILike('c.last_name', search)
+                .orWhereRaw("CONCAT_WS(' ', c.first_name, c.last_name) ILIKE ?", [search])
+                .orWhereILike('c.email', search)
+                .orWhereILike('c.organization', search)
+                .orWhereILike('i.subject', search);
+        });
+    }
+
+    if (filters.status) {
+        query.where('i.status', filters.status);
+    }
+
+    if (filters.type) {
+        query.where('c.contact_type', filters.type);
+    }
+
+    if (filters.category) {
+        query.where('i.category', filters.category);
+    }
+
+    if (filters.owner === 'unassigned') {
+        query.whereNull('i.assigned_to');
+    } else if (filters.owner) {
+        query.where('i.assigned_to', filters.owner);
+    }
+
+    if (filters.overdue === 'true') {
+        overdue(query);
+    }
+
+    return query;
+}
+
+async function audit(req, action, entity, id, details) {
+    await table('audit_logs').insert({
+        user_id: staffId(req),
+        action: action,
+        entity_type: entity,
+        entity_key: String(id),
+        occurred_at: new Date(),
+        details: JSON.stringify(details || {})
     });
+}
+
+// Shared template variables and CSRF protection.
+router.use((req, res, next) => {
+    if (!req.session.csrfToken) {
+        req.session.csrfToken =
+            crypto.randomBytes(32).toString('hex');
+    }
+
+    res.locals.csrfToken = req.session.csrfToken;
+    res.locals.currentUser = req.session.user;
+    res.locals.canEdit = ['admin', 'editor']
+        .includes(req.session.user.role);
+    res.locals.isAdmin = req.session.user.role === 'admin';
+    res.locals.dateLabel = dateLabel;
+    res.locals.statuses = statuses;
+    res.locals.contactTypes = contactTypes;
+    res.locals.categories = categories;
+
+    if (req.method === 'POST' &&
+        req.body._csrf !== req.session.csrfToken) {
+        return res.status(403).send('Invalid form token.');
+    }
+
+    next();
 });
 
+// ADMIN DASHBOARD
+
+router.get('/', async (req, res) => {
+    try {
+        const [
+            people,
+            projects,
+            businesses,
+            inquiries,
+            reviews,
+            overdueCount,
+            recentInquiries,
+            pendingEntries
+        ] = await Promise.all([
+            db('src.metric_values as mv')
+                .join(
+                    'src.metric_types as mt',
+                    'mv.metric_type_id',
+                    'mt.metric_type_id'
+                )
+                .join(
+                    'src.field_entries as fe',
+                    'mv.entry_id',
+                    'fe.entry_id'
+                )
+                .where('fe.review_status', 'approved')
+                .whereILike('mt.unit', 'people')
+                .sum('mv.value as total')
+                .first(),
+
+            table('projects')
+                .where('status', 'active')
+                .count('* as total')
+                .first(),
+
+            db('src.businesses as b')
+                .join(
+                    'src.projects as p',
+                    'b.project_id',
+                    'p.project_id'
+                )
+                .where('p.status', 'active')
+                .count('* as total')
+                .first(),
+
+            table('inquiries')
+                .where('status', 'new')
+                .count('* as total')
+                .first(),
+
+            table('field_entries')
+                .where('review_status', 'pending')
+                .count('* as total')
+                .first(),
+
+            overdue(db('src.inquiries as i'))
+                .count('* as total')
+                .first(),
+
+            inquiryQuery()
+                .orderBy('i.received_at', 'desc')
+                .limit(5),
+
+            db('src.field_entries as fe')
+                .join(
+                    'src.projects as p',
+                    'fe.project_id',
+                    'p.project_id'
+                )
+                .select('fe.*', 'p.name as project_name')
+                .where('fe.review_status', 'pending')
+                .orderBy('fe.observed_at', 'desc')
+                .limit(5)
+        ]);
+
+        res.render('admin/dashboard', {
+            title: 'Admin Dashboard',
+            activePage: 'dashboard',
+            databaseError: null,
+            metrics: {
+                peopleServed: Number(people.total || 0),
+                activeProjects: Number(projects.total),
+                activeBusinesses: Number(businesses.total),
+                newInquiries: Number(inquiries.total),
+                pendingReviews: Number(reviews.total),
+                overdueInquiries: Number(overdueCount.total)
+            },
+            recentInquiries,
+            pendingEntries
+        });
+
+    } catch (err) {
+        console.error('Dashboard database error:', err.message);
+
+        res.render('admin/dashboard', {
+            title: 'Admin Dashboard',
+            activePage: 'dashboard',
+            databaseError: 'Database unavailable. Metrics could not be loaded.',
+            metrics: {
+                peopleServed: null,
+                activeProjects: null,
+                activeBusinesses: null,
+                newInquiries: null,
+                pendingReviews: null,
+                overdueInquiries: null
+            },
+            recentInquiries: [],
+            pendingEntries: []
+        });
+    }
+});
+
+// CRM MAIN PAGE
+
+router.get('/crm', async (req, res) => {
+    const filters = {
+        search: clean(req.query.search),
+        status: clean(req.query.status),
+        type: clean(req.query.type),
+        category: clean(req.query.category),
+        owner: clean(req.query.owner),
+        overdue: clean(req.query.overdue)
+    };
+
+    try {
+        const contactsQuery = table('contacts')
+            .orderBy('last_name')
+            .orderBy('first_name');
+
+        if (filters.search) {
+            const search = `%${filters.search}%`;
+
+            contactsQuery.where(function () {
+                this.whereILike('first_name', search)
+                    .orWhereILike('last_name', search)
+                    .orWhereRaw("CONCAT_WS(' ', first_name, last_name) ILIKE ?", [search])
+                    .orWhereILike('email', search)
+                    .orWhereILike('organization', search);
+            });
+        }
+
+        if (filters.type) {
+            contactsQuery.where('contact_type', filters.type);
+        }
+
+        const [contacts, inquiries, staff, counts] =
+            await Promise.all([
+                contactsQuery,
+                filteredInquiries(filters)
+                    .orderBy('i.received_at', 'desc'),
+                table('staff_users')
+                    .where('active', true)
+                    .select('user_id', 'display_name')
+                    .orderBy('display_name'),
+                table('inquiries')
+                    .select('status')
+                    .count('* as total')
+                    .groupBy('status')
+            ]);
+
+        const summary = {};
+
+        counts.forEach(row => {
+            summary[row.status] = Number(row.total);
+        });
+
+        res.render('admin/crm', {
+            title: 'Contacts & Inquiries',
+            activePage: 'crm',
+            contacts,
+            inquiries,
+            staff,
+            summary,
+            filters,
+            databaseError: null
+        });
+
+    } catch (err) {
+        console.error('CRM database error:', err.message);
+
+        res.render('admin/crm', {
+            title: 'Contacts & Inquiries',
+            activePage: 'crm',
+            contacts: [],
+            inquiries: [],
+            staff: [],
+            summary: {},
+            filters,
+            databaseError: 'Unable to connect to the database.'
+        });
+    }
+});
+
+// CREATE CONTACT
+
+router.post('/crm/contacts', canEdit, async (req, res) => {
+    const contact = {
+        first_name: clean(req.body.first_name),
+        last_name: clean(req.body.last_name),
+        email: clean(req.body.email).toLowerCase(),
+        phone: clean(req.body.phone) || null,
+        organization: clean(req.body.organization) || null,
+        contact_type: clean(req.body.contact_type)
+    };
+
+    if (!contact.first_name ||
+        !contact.last_name ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email) ||
+        !contactTypes.includes(contact.contact_type)) {
+        return res.status(400).send('Invalid contact information.');
+    }
+
+    try {
+        const existing = await table('contacts')
+            .whereRaw('LOWER(email) = ?', [contact.email])
+            .first();
+
+        if (existing) {
+            return res.redirect(
+                `/admin/crm/contacts/${existing.contact_id}`
+            );
+        }
+
+        const [created] = await table('contacts')
+            .insert(contact)
+            .returning('contact_id');
+
+        await audit(
+            req,
+            'create',
+            'contact',
+            created.contact_id
+        );
+
+        res.redirect(
+            `/admin/crm/contacts/${created.contact_id}`
+        );
+
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Unable to create contact.');
+    }
+});
+
+// CONTACT DETAILS
+
+router.get('/crm/contacts/:id', async (req, res) => {
+    if (!validId(req.params.id)) {
+        return res.status(400).send('Invalid contact ID.');
+    }
+
+    try {
+        const contact = await table('contacts')
+            .where('contact_id', req.params.id)
+            .first();
+
+        if (!contact) {
+            return res.status(404).send('Contact not found.');
+        }
+
+        const inquiries = await inquiryQuery()
+            .where('i.contact_id', req.params.id)
+            .orderBy('i.received_at', 'desc');
+
+        const messages = await db('src.inquiry_messages as m')
+            .join(
+                'src.inquiries as i',
+                'm.inquiry_id',
+                'i.inquiry_id'
+            )
+            .leftJoin(
+                'src.staff_users as s',
+                'm.user_id',
+                's.user_id'
+            )
+            .where('i.contact_id', req.params.id)
+            .select('m.*', 's.display_name')
+            .orderBy('m.created_at', 'desc');
+
+        const staff = await table('staff_users')
+            .where('active', true)
+            .select('user_id', 'display_name')
+            .orderBy('display_name');
+
+        res.render('admin/contact-details', {
+            title: 'Contact Details',
+            activePage: 'crm',
+            contact,
+            inquiries,
+            messages,
+            staff
+        });
+
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Unable to load contact.');
+    }
+});
+
+// UPDATE CONTACT
+
+router.post('/crm/contacts/:id/update', canEdit,
+    async (req, res) => {
+
+    if (!validId(req.params.id)) {
+        return res.status(400).send('Invalid contact ID.');
+    }
+
+    const contact = {
+        first_name: clean(req.body.first_name),
+        last_name: clean(req.body.last_name),
+        email: clean(req.body.email).toLowerCase(),
+        phone: clean(req.body.phone) || null,
+        organization: clean(req.body.organization) || null,
+        contact_type: clean(req.body.contact_type)
+    };
+
+    if (!contact.first_name ||
+        !contact.last_name ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email) ||
+        !contactTypes.includes(contact.contact_type)) {
+        return res.status(400).send('Invalid contact information.');
+    }
+
+    try {
+        const duplicate = await table('contacts')
+            .whereRaw('LOWER(email) = ?', [contact.email])
+            .whereNot('contact_id', req.params.id)
+            .first();
+
+        if (duplicate) {
+            return res.status(409).send(
+                'Another contact already uses this email.'
+            );
+        }
+
+        const updated = await table('contacts')
+            .where('contact_id', req.params.id)
+            .update(contact);
+
+        if (!updated) {
+            return res.status(404).send('Contact not found.');
+        }
+
+        await audit(req, 'update', 'contact', req.params.id);
+
+        res.redirect(`/admin/crm/contacts/${req.params.id}`);
+
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Unable to update contact.');
+    }
+});
+
+// CREATE INQUIRY
+
+router.post('/crm/contacts/:id/inquiries', canEdit,
+    async (req, res) => {
+
+    if (!validId(req.params.id)) {
+        return res.status(400).send('Invalid contact ID.');
+    }
+
+    const subject = clean(req.body.subject);
+    const message = clean(req.body.message);
+    const category = clean(req.body.category);
+
+    if (!subject || !message ||
+        !categories.includes(category)) {
+        return res.status(400).send('Invalid inquiry information.');
+    }
+
+    try {
+        const [inquiry] = await table('inquiries')
+            .insert({
+                contact_id: req.params.id,
+                subject,
+                message,
+                category,
+                status: 'new',
+                received_at: new Date(),
+                due_at: fiveBusinessDays(),
+                assigned_to: null
+            })
+            .returning('inquiry_id');
+
+        await audit(
+            req,
+            'create',
+            'inquiry',
+            inquiry.inquiry_id
+        );
+
+        res.redirect(`/admin/crm/contacts/${req.params.id}`);
+
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Unable to create inquiry.');
+    }
+});
+
+// UPDATE INQUIRY
+
+router.post('/crm/inquiries/:id/update', canEdit,
+    async (req, res) => {
+
+    if (!validId(req.params.id)) {
+        return res.status(400).send('Invalid inquiry ID.');
+    }
+
+    const status = clean(req.body.status);
+    const category = clean(req.body.category);
+    const owner = clean(req.body.assigned_to) || null;
+    const subject = clean(req.body.subject);
+    const message = clean(req.body.message);
+
+    if (!statuses.includes(status) ||
+        !categories.includes(category) ||
+        !subject || !message) {
+        return res.status(400).send('Invalid inquiry information.');
+    }
+
+    try {
+        const inquiry = await table('inquiries')
+            .where('inquiry_id', req.params.id)
+            .first();
+
+        if (!inquiry) {
+            return res.status(404).send('Inquiry not found.');
+        }
+
+        if (owner) {
+            const staff = await table('staff_users')
+                .where('user_id', owner)
+                .where('active', true)
+                .first();
+
+            if (!staff) {
+                return res.status(400).send('Invalid staff member.');
+            }
+        }
+
+        await table('inquiries')
+            .where('inquiry_id', req.params.id)
+            .update({
+                subject,
+                message,
+                status,
+                category,
+                assigned_to: owner,
+                closed_at: status === 'closed'
+                    ? inquiry.closed_at || new Date()
+                    : null
+            });
+
+        await audit(
+            req,
+            'update',
+            'inquiry',
+            req.params.id,
+            { status, assigned_to: owner }
+        );
+
+        res.redirect(
+            `/admin/crm/contacts/${inquiry.contact_id}`
+        );
+
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Unable to update inquiry.');
+    }
+});
+
+// ADD INTERNAL NOTE
+
+router.post('/crm/inquiries/:id/notes', canEdit,
+    async (req, res) => {
+
+    if (!validId(req.params.id)) {
+        return res.status(400).send('Invalid inquiry ID.');
+    }
+
+    const note = clean(req.body.note);
+
+    if (!note || note.length > 10000) {
+        return res.status(400).send('Invalid note.');
+    }
+
+    try {
+        const inquiry = await table('inquiries')
+            .where('inquiry_id', req.params.id)
+            .first();
+
+        if (!inquiry) {
+            return res.status(404).send('Inquiry not found.');
+        }
+
+        await table('inquiry_messages').insert({
+            inquiry_id: req.params.id,
+            user_id: staffId(req),
+            direction: 'internal',
+            body: note,
+            status: 'saved',
+            ai_generated: false,
+            created_at: new Date(),
+            sent_at: null
+        });
+
+        await audit(
+            req,
+            'add_note',
+            'inquiry',
+            req.params.id
+        );
+
+        res.redirect(
+            `/admin/crm/contacts/${inquiry.contact_id}`
+        );
+
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Unable to save note.');
+    }
+});
+
+// ADMIN CSV EXPORT
+
+router.get('/crm/export', adminOnly, async (req, res) => {
+    try {
+        const rows = await filteredInquiries({
+            search: clean(req.query.search),
+            status: clean(req.query.status),
+            type: clean(req.query.type),
+            category: clean(req.query.category),
+            owner: clean(req.query.owner),
+            overdue: clean(req.query.overdue)
+        });
+
+        function csv(value) {
+            let text = String(value ?? '');
+
+            if (/^[\s]*[=+\-@]/.test(text)) {
+                text = "'" + text;
+            }
+
+            return '"' + text.replace(/"/g, '""') + '"';
+        }
+
+        const columns = [
+            'inquiry_id',
+            'first_name',
+            'last_name',
+            'email',
+            'organization',
+            'contact_type',
+            'subject',
+            'category',
+            'status',
+            'owner_name',
+            'received_at',
+            'due_at'
+        ];
+
+        const lines = [
+            columns.join(','),
+            ...rows.map(row =>
+                columns.map(column => csv(row[column])).join(',')
+            )
+        ];
+
+        await audit(req, 'export', 'inquiries', 'csv');
+
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader(
+            'Content-Disposition',
+            'attachment; filename="srca-inquiries.csv"'
+        );
+
+        res.send(lines.join('\r\n'));
+
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Unable to export inquiries.');
+    }
+});
+
+// REMAINING ADMIN PAGES
+
 const pages = [
-    ['crm', 'Contacts & Inquiries'],
     ['field-reviews', 'Field Entry Reviews'],
     ['content', 'Website Management'],
     ['university', 'University Projects'],
@@ -28,9 +787,13 @@ const pages = [
 ];
 
 pages.forEach(([page, title]) => {
-    router.get('/' + page, (req, res) => {
+    const access = ['staff', 'audit-log'].includes(page)
+        ? adminOnly
+        : (req, res, next) => next();
+
+    router.get('/' + page, access, (req, res) => {
         res.render('admin/' + page, {
-            title: title,
+            title,
             activePage: page
         });
     });

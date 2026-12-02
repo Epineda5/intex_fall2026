@@ -1,58 +1,35 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title><%= title %> | SRCA</title>
 
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/admin.css">
-
 </head>
 
 <body class="admin-body">
 
     <div class="admin-layout">
 
-        <!-- 1. Shared admin sidebar -->
-
         <%- include('sidebar') %>
-
 
         <main class="admin-main">
 
-            <!-- 2. Dashboard header -->
-
             <header class="admin-header">
-
-                <div>
-
-                    <p class="admin-breadcrumb">
-                        Staff Portal / Overview
-                    </p>
-
-                </div>
+                <p class="admin-breadcrumb">
+                    Staff Portal / Overview
+                </p>
 
                 <a href="/" class="admin-button">
-
-                    <i data-lucide="external-link"></i>
-
                     View Website
-
                 </a>
-
             </header>
 
-
             <div class="admin-content">
-
-                <!-- 3. Welcome section -->
 
                 <section class="admin-welcome">
 
@@ -63,423 +40,254 @@
                     <h1>Dashboard</h1>
 
                     <p>
+                        Welcome, <%= currentUser.first_name || currentUser.display_name || 'Staff' %>.
                         Monitor operations and community impact
                         across the Solomon Islands.
                     </p>
 
                 </section>
 
-
-                <!-- 4. Dashboard metrics -->
+                <% if (databaseError) { %>
+                    <section class="admin-panel">
+                        <p><%= databaseError %></p>
+                    </section>
+                <% } %>
 
                 <section class="metric-grid">
 
                     <article class="metric-card">
-
-                        <div class="metric-heading">
-
-                            <p>People Served</p>
-
-                            <i data-lucide="heart-handshake"></i>
-
-                        </div>
-
+                        <p>People Served</p>
                         <h2><%= metrics.peopleServed ?? '—' %></h2>
-
-                        <small>Approved field data</small>
-
+                        <small>Approved people-based metric totals</small>
                     </article>
 
-
                     <article class="metric-card">
-
-                        <div class="metric-heading">
-
-                            <p>Active Projects</p>
-
-                            <i data-lucide="folder-open"></i>
-
-                        </div>
-
+                        <p>Active Projects</p>
                         <h2><%= metrics.activeProjects ?? '—' %></h2>
-
-                        <small>Across all three pillars</small>
-
+                        <small>Current community projects</small>
                     </article>
 
-
                     <article class="metric-card">
-
-                        <div class="metric-heading">
-
-                            <p>Active Businesses</p>
-
-                            <i data-lucide="briefcase-business"></i>
-
-                        </div>
-
+                        <p>Active Businesses</p>
                         <h2><%= metrics.activeBusinesses ?? '—' %></h2>
-
-                        <small>Supporting job creation</small>
-
+                        <small>Businesses linked to active projects</small>
                     </article>
 
-
                     <article class="metric-card">
-
-                        <div class="metric-heading">
-
-                            <p>New Inquiries</p>
-
-                            <i data-lucide="inbox"></i>
-
-                        </div>
-
+                        <p>New Inquiries</p>
                         <h2><%= metrics.newInquiries ?? '—' %></h2>
 
-                        <a href="/admin/crm">
+                        <a href="/admin/crm?status=new">
                             Manage inquiries →
                         </a>
-
                     </article>
 
-
                     <article class="metric-card">
-
-                        <div class="metric-heading">
-
-                            <p>Pending Reviews</p>
-
-                            <i data-lucide="clipboard-list"></i>
-
-                        </div>
-
+                        <p>Pending Reviews</p>
                         <h2><%= metrics.pendingReviews ?? '—' %></h2>
 
                         <a href="/admin/field-reviews">
-                            Review entries →
+                            Review submissions →
                         </a>
-
                     </article>
 
-
                     <article class="metric-card">
-
-                        <div class="metric-heading">
-
-                            <p>Overdue Inquiries</p>
-
-                            <i data-lucide="clock"></i>
-
-                        </div>
-
+                        <p>Overdue Inquiries</p>
                         <h2><%= metrics.overdueInquiries ?? '—' %></h2>
 
-                        <small>Requires staff attention</small>
-
+                        <a href="/admin/crm?overdue=true">
+                            View overdue inquiries →
+                        </a>
                     </article>
 
                 </section>
 
+                <section class="dashboard-grid">
 
-                <!-- 5. Quick actions -->
-
-                <section class="admin-panel">
-
-                    <div class="panel-header">
+                    <article class="admin-panel">
 
                         <h2>Quick Actions</h2>
 
-                    </div>
+                        <p>Manage daily operations and incoming requests.</p>
 
-                    <div class="quick-actions">
+                        <div class="quick-actions">
 
-                        <a href="/admin/field-reviews">
+                            <a href="/admin/crm" class="admin-button">
+                                Manage Contacts & Inquiries
+                            </a>
 
-                            <i data-lucide="clipboard-check"></i>
+                            <a href="/admin/field-reviews" class="admin-button">
+                                Review Field Entries
+                            </a>
 
-                            Review Field Entries
+                            <a href="/admin/content" class="admin-button">
+                                Manage Website
+                            </a>
 
-                        </a>
+                            <a href="/admin/university" class="admin-button">
+                                University Projects
+                            </a>
 
-                        <a href="/admin/crm">
+                            <a href="/admin/stories" class="admin-button">
+                                Stories & Consent
+                            </a>
 
-                            <i data-lucide="inbox"></i>
-
-                            Manage Inquiries
-
-                        </a>
-
-                        <a href="/admin/content">
-
-                            <i data-lucide="file-pen"></i>
-
-                            Update Website
-
-                        </a>
-
-                        <a href="/admin/university">
-
-                            <i data-lucide="graduation-cap"></i>
-
-                            Review Applications
-
-                        </a>
-
-                        <a href="/admin/ai-assistant">
-
-                            <i data-lucide="sparkles"></i>
-
-                            Draft Donor Update
-
-                        </a>
-
-                    </div>
-
-                </section>
-
-
-                <!-- 6. Pending field entries -->
-
-                <section class="admin-panel">
-
-                    <div class="panel-header">
-
-                        <h2>Pending Field Entries</h2>
-
-                        <a href="/admin/field-reviews">
-                            View All →
-                        </a>
-
-                    </div>
-
-                    <div class="table-container">
-
-                        <table class="admin-table">
-
-                            <thead>
-
-                                <tr>
-                                    <th>Project</th>
-                                    <th>Pillar</th>
-                                    <th>Submitted By</th>
-                                    <th>Date</th>
-                                    <th>Status</th>
-                                </tr>
-
-                            </thead>
-
-                            <tbody>
-
-                                <!-- Replace with database records later. -->
-
-                                <tr>
-
-                                    <td colspan="5">
-
-                                        <div class="admin-empty">
-
-                                            <i data-lucide="clipboard-list"></i>
-
-                                            <p>
-                                                Field data not connected yet.
-                                            </p>
-
-                                        </div>
-
-                                    </td>
-
-                                </tr>
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-                </section>
-
-
-                <!-- 7. Recent inquiries -->
-
-                <section class="admin-panel">
-
-                    <div class="panel-header">
-
-                        <h2>Recent Inquiries</h2>
-
-                        <a href="/admin/crm">
-                            View All →
-                        </a>
-
-                    </div>
-
-                    <div class="table-container">
-
-                        <table class="admin-table">
-
-                            <thead>
-
-                                <tr>
-                                    <th>Name</th>
-                                    <th>Inquiry Type</th>
-                                    <th>Status</th>
-                                    <th>Assigned To</th>
-                                    <th>Date Received</th>
-                                </tr>
-
-                            </thead>
-
-                            <tbody>
-
-                                <!-- Replace with database records later. -->
-
-                                <tr>
-
-                                    <td colspan="5">
-
-                                        <div class="admin-empty">
-
-                                            <i data-lucide="inbox"></i>
-
-                                            <p>
-                                                Inquiry data not connected yet.
-                                            </p>
-
-                                        </div>
-
-                                    </td>
-
-                                </tr>
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-                </section>
-
-
-                <!-- 8. Organization pillars and activity -->
-
-                <div class="dashboard-grid">
-
-                    <section class="admin-panel">
-
-                        <div class="panel-header">
-
-                            <h2>Our Three Pillars</h2>
-
-                        </div>
-
-                        <article class="pillar-item">
-
-                            <div class="pillar-icon education-icon">
-
-                                <i data-lucide="graduation-cap"></i>
-
-                            </div>
-
-                            <div>
-
-                                <h3>Education</h3>
-
-                                <p>
-                                    Expanding access to education
-                                    and opportunity.
-                                </p>
-
-                            </div>
-
-                        </article>
-
-
-                        <article class="pillar-item">
-
-                            <div class="pillar-icon water-icon">
-
-                                <i data-lucide="droplets"></i>
-
-                            </div>
-
-                            <div>
-
-                                <h3>Basic Human Needs</h3>
-
-                                <p>
-                                    Improving access to clean
-                                    water and shelter.
-                                </p>
-
-                            </div>
-
-                        </article>
-
-
-                        <article class="pillar-item">
-
-                            <div class="pillar-icon jobs-icon">
-
-                                <i data-lucide="briefcase-business"></i>
-
-                            </div>
-
-                            <div>
-
-                                <h3>Job Creation</h3>
-
-                                <p>
-                                    Creating sustainable
-                                    employment opportunities.
-                                </p>
-
-                            </div>
-
-                        </article>
-
-                    </section>
-
-
-                    <section class="admin-panel">
-
-                        <div class="panel-header">
-
-                            <h2>Recent Activity</h2>
-
-                            <a href="/admin/audit-log">
-                                View Log →
+                            <a href="/admin/ai-assistant" class="admin-button">
+                                AI Assistant
                             </a>
 
                         </div>
 
-                        <div class="admin-empty">
+                    </article>
 
-                            <i data-lucide="activity"></i>
+                    <article class="admin-panel">
 
-                            <p>
-                                Activity data not connected yet.
-                            </p>
+                        <h2>Attention Required</h2>
+
+                        <p>
+                            <strong><%= metrics.overdueInquiries ?? '—' %></strong>
+                            overdue inquiries
+                        </p>
+
+                        <p>
+                            <strong><%= metrics.pendingReviews ?? '—' %></strong>
+                            field entries awaiting approval
+                        </p>
+
+                        <p>
+                            <strong><%= metrics.newInquiries ?? '—' %></strong>
+                            new inquiries
+                        </p>
+
+                        <a href="/admin/crm?overdue=true">
+                            Review overdue inquiries →
+                        </a>
+
+                    </article>
+
+                </section>
+
+                <section class="admin-panel">
+
+                    <h2>Recent Inquiries</h2>
+
+                    <% if (recentInquiries.length === 0) { %>
+
+                        <p>No inquiries available.</p>
+
+                    <% } else { %>
+
+                        <div class="table-responsive">
+
+                            <table class="admin-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>Contact</th>
+                                        <th>Subject</th>
+                                        <th>Category</th>
+                                        <th>Status</th>
+                                        <th>Received</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    <% recentInquiries.forEach(inquiry => { %>
+
+                                        <tr>
+
+                                            <td>
+                                                <%= inquiry.first_name %>
+                                                <%= inquiry.last_name %>
+                                            </td>
+
+                                            <td><%= inquiry.subject %></td>
+
+                                            <td><%= inquiry.category || 'General' %></td>
+
+                                            <td>
+                                                <span class="status-badge">
+                                                    <%= inquiry.status %>
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <%= dateLabel(inquiry.received_at) %>
+                                            </td>
+
+                                            <td>
+                                                <a href="/admin/crm/contacts/<%= inquiry.contact_id %>">
+                                                    View
+                                                </a>
+                                            </td>
+
+                                        </tr>
+
+                                    <% }) %>
+
+                                </tbody>
+
+                            </table>
 
                         </div>
 
-                    </section>
+                    <% } %>
 
-                </div>
+                    <a href="/admin/crm">
+                        View all inquiries →
+                    </a>
 
+                </section>
 
-                <!-- 9. Small admin footer -->
+                <section class="admin-panel">
 
-                <footer class="admin-footer">
+                    <h2>Pending Field Entries</h2>
 
-                    <p>
-                        &copy; <%= new Date().getFullYear() %>
-                        Solomon Rise & Care Association
-                    </p>
+                    <% if (pendingEntries.length === 0) { %>
 
-                    <p>Staff Administration Portal</p>
+                        <p>No pending field entries available.</p>
 
-                </footer>
+                    <% } else { %>
+
+                        <table class="admin-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Project</th>
+                                    <th>Observed</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <% pendingEntries.forEach(entry => { %>
+
+                                    <tr>
+                                        <td><%= entry.project_name %></td>
+
+                                        <td>
+                                            <%= dateLabel(entry.observed_at) %>
+                                        </td>
+
+                                        <td><%= entry.review_status %></td>
+                                    </tr>
+
+                                <% }) %>
+
+                            </tbody>
+
+                        </table>
+
+                    <% } %>
+
+                    <a href="/admin/field-reviews">
+                        View field reviews →
+                    </a>
+
+                </section>
 
             </div>
 
@@ -487,18 +295,7 @@
 
     </div>
 
-
     <script src="/js/admin.js"></script>
-
-    <!-- Initialize icons after the entire page loads. -->
-
-    <script>
-
-        if (window.lucide) {
-            lucide.createIcons();
-        }
-
-    </script>
 
 </body>
 
