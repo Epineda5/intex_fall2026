@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../config/db');
 const { getPublishedContent } = require('../utils/website-content');
+const { getPublicStories } = require('../utils/public-stories');
 
 const router = express.Router();
 // Creates a router for our public website.
@@ -21,6 +22,23 @@ function renderManagedPage(slug, template) {
 }
 
 router.get('/', renderManagedPage('home', 'home'));
+
+// PUBLIC COMMUNITY STORIES
+
+router.get('/stories', async (req, res, next) => {
+    try {
+        const stories = await getPublicStories();
+
+        res.set('Cache-Control', 'no-store');
+
+        res.render('public/stories', {
+            stories
+        });
+
+    } catch (err) {
+        next(err);
+    }
+});
 
 router.get('/about',
     renderManagedPage('about', 'about'));

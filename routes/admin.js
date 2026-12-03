@@ -985,6 +985,15 @@ router.post('/content/:id/save', canEdit,
                     .forUpdate()
                     .first();
 
+                if (page && page.slug.startsWith('story-')) {
+                    const error = new Error(
+                        'Stories must be edited through Stories & Consent.'
+                    );
+
+                    error.status = 403;
+                    throw error;
+                }
+
                 if (!page) {
                     const error = new Error('Page not found.');
                     error.status = 404;
@@ -1036,6 +1045,15 @@ router.post('/content/:id/restore', canEdit,
                     .where('page_id', req.params.id)
                     .forUpdate()
                     .first();
+                
+                if (page && page.slug.startsWith('story-')) {
+                    const error = new Error(
+                        'Stories must be edited through Stories & Consent.'
+                    );
+
+                    error.status = 403;
+                    throw error;
+                }
 
                 const version = await trx('src.content_versions')
                     .where('page_id', req.params.id)
@@ -2095,50 +2113,68 @@ router.post('/stories/consents/:id/withdraw', canEdit, async (req, res, next) =>
     try {
         const consentId = req.params.id;
 
-        const updated = await table('consents')
-            .where('consent_id', consentId)
-            .whereNull('withdrawn_at')
-            .update({
-                granted: false,
-                withdrawn_at: new Date()
-            });
+        await db.transaction(async trx => {
+            const affectedVersions = await trx('src.content_consents as cc')
+                .join(
+                    'src.content_versions as cv',
+                    'cc.version_id',
+                    'cv.version_id'
+                )
+                .where('cc.consent_id', consentId)
+                .distinct('cv.page_id');
 
-        if (!updated) {
-            return res.status(400).send(
-                'Consent not found or already withdrawn.'
+            const affectedPageIds = affectedVersions.map(
+                version => version.page_id
             );
-        }
 
-const affectedVersions = await db('src.content_consents as cc')
-    .join(
-        'src.content_versions as cv',
-        'cc.version_id',
-        'cv.version_id'
-    )
-    .where('cc.consent_id', consentId)
-    .distinct('cv.page_id');
+            if (affectedPageIds.length > 0) {
+                await trx('src.content_pages')
+                    .whereIn('page_id', affectedPageIds)
+                    .orderBy('page_id')
+                    .forUpdate()
+                    .select('page_id');
+            }
 
-const affectedPageIds = affectedVersions.map(
-    version => version.page_id
-);
+            const updated = await trx('src.consents')
+                .where('consent_id', consentId)
+                .whereNull('withdrawn_at')
+                .update({
+                    granted: false,
+                    withdrawn_at: new Date()
+                });
 
-if (affectedPageIds.length > 0) {
-    await table('content_pages')
-        .whereIn('page_id', affectedPageIds)
-        .update({
-            status: 'draft'
+            if (!updated) {
+                const error = new Error(
+                    'Consent not found or already withdrawn.'
+                );
+
+                error.status = 400;
+                throw error;
+            }
+
+            if (affectedPageIds.length > 0) {
+                await trx('src.content_pages')
+                    .whereIn('page_id', affectedPageIds)
+                    .update({
+                        status: 'draft'
+                    });
+            }
+
+            await trx('src.audit_logs').insert({
+                user_id: req.session.user.id,
+                action: 'withdraw',
+                entity_type: 'consent',
+                entity_key: String(consentId),
+                occurred_at: new Date(),
+                details: JSON.stringify({
+                    granted: false,
+                    affected_pages: affectedPageIds.length
+                })
+            });
         });
-}
-
-        await audit(
-            req,
-            'withdraw',
-            'consent',
-            consentId,
-            { granted: false }
-        );
 
         res.redirect('/admin/stories#consents');
+
     } catch (err) {
         next(err);
     }
@@ -2316,6 +2352,30 @@ router.post('/stories/:id/save', canEdit, async (req, res, next) => {
                     )
                 );
 
+                const entryIds = [
+    ...new Set(consents.map(c => c.entry_id))
+];
+
+const approvedEntries = await trx('src.field_entries')
+    .whereIn('entry_id', entryIds)
+    .where('review_status', 'approved')
+    .where('project_id', story.project_id)
+    .select('entry_id')
+    .forUpdate();
+
+const validEntries =
+    entryIds.length > 0 &&
+    approvedEntries.length === entryIds.length;
+
+if (action === 'publish' && !validEntries) {
+    const error = new Error(
+        'Cannot publish until all associated field entries are approved.'
+    );
+
+    error.status = 400;
+    throw error;
+}
+
             if (action === 'publish' && !validConsent) {
                 const error = new Error(
                     'Cannot publish without valid beneficiary consent.'
@@ -2486,19 +2546,32 @@ for (const story of stories) {
 
 async function getApprovedProjectMetrics() {
     return db('src.metric_values as mv')
-        .join('src.field_entries as e',
-            'mv.entry_id', 'e.entry_id')
-        .join('src.projects as p',
-            'e.project_id', 'p.project_id')
-        .join('src.metric_types as mt',
-            'mv.metric_type_id', 'mt.metric_type_id')
+        .join(
+            'src.field_entries as e',
+            'mv.entry_id',
+            'e.entry_id'
+        )
+        .join(
+            'src.projects as p',
+            'e.project_id',
+            'p.project_id'
+        )
+        .join(
+            'src.metric_types as mt',
+            'mv.metric_type_id',
+            'mt.metric_type_id'
+        )
         .where('e.review_status', 'approved')
         .select(
             'p.name as project_name',
             'mt.name as metric_name',
             'mt.unit'
         )
-        .sum('mv.value as total')
+        .count('mv.value as observations')
+        .sum('mv.value as sum_of_recorded_values')
+        .avg('mv.value as average_recorded_value')
+        .min('mv.value as minimum_recorded_value')
+        .max('mv.value as maximum_recorded_value')
         .groupBy(
             'p.project_id',
             'p.name',
@@ -2679,6 +2752,15 @@ router.post('/ai-assistant/generate', canEdit, async (req, res, next) => {
             Do not invent organizational policies or commitments.
             All generated responses require human review.
 
+            For donor updates, only sum metrics when their meaning
+            clearly supports addition across observations.
+            Do not sum percentages, rates, employee snapshots,
+            monthly revenue snapshots or repeated measurements.
+            Do not treat attendance totals as unique beneficiaries.
+            When aggregation is uncertain, describe individual
+            recorded measurements or omit the statistic.
+            Never claim that an observation proves long-term impact.
+
             Return plain text only.
             Do not use Markdown, asterisks, or formatting symbols.
             Use normal paragraphs and line breaks.
@@ -2691,15 +2773,20 @@ router.post('/ai-assistant/generate', canEdit, async (req, res, next) => {
 
         const result = await generateAIResponse(prompt);
 
-        if (inquiry && ['triage', 'reply'].includes(task)) {
-            req.session.aiApproval = {
-                token: crypto.randomUUID(),
-                inquiryId: String(inquiry.inquiry_id),
-                task,
-                userId: req.session.user.id,
-                expiresAt: Date.now() + 30 * 60 * 1000
-            };
-        }
+        if (
+    task === 'donor' ||
+    (inquiry && ['triage', 'reply'].includes(task))
+) {
+    req.session.aiApproval = {
+        token: crypto.randomUUID(),
+        inquiryId: task === 'donor'
+            ? null
+            : String(inquiry.inquiry_id),
+        task,
+        userId: req.session.user.id,
+        expiresAt: Date.now() + 30 * 60 * 1000
+    };
+}
 
         await audit(req, 'generate', 'ai_assistant', task, {
             task
@@ -2784,6 +2871,108 @@ if (
         res.redirect(
             `/admin/crm/contacts/${inquiry.contact_id}`
         );
+
+    } catch (err) {
+        next(err);
+    }
+});
+
+// DONOR UPDATE APPROVAL AND HISTORY
+
+router.post('/ai-assistant/donor/save', canEdit, async (req, res, next) => {
+    try {
+        const title = clean(req.body.title);
+        const body = clean(req.body.approved_result);
+        const token = clean(req.body.approval_token);
+
+        const approval = req.session.aiApproval;
+
+        if (
+            !approval ||
+            !token ||
+            approval.token !== token ||
+            approval.task !== 'donor' ||
+            approval.userId !== req.session.user.id ||
+            approval.expiresAt <= Date.now()
+        ) {
+            return res.status(403).send(
+                'Invalid or expired approval. Generate a new donor update.'
+            );
+        }
+
+        if (
+            !title ||
+            title.length > 200 ||
+            !body ||
+            body.length > 10000 ||
+            req.body.review_confirmed !== 'on'
+        ) {
+            return res.status(400).send(
+                'A valid title, reviewed update and confirmation are required.'
+            );
+        }
+
+        await db.transaction(async trx => {
+            const [saved] = await trx('src.donor_updates')
+                .insert({
+                    user_id: req.session.user.id,
+                    title,
+                    body,
+                    ai_generated: true,
+                    approval_token: token,
+                    approved_at: new Date()
+                })
+                .returning('donor_update_id');
+
+            await trx('src.audit_logs').insert({
+                user_id: req.session.user.id,
+                action: 'approve_ai_result',
+                entity_type: 'donor_update',
+                entity_key: String(saved.donor_update_id),
+                occurred_at: new Date(),
+                details: JSON.stringify({
+                    title,
+                    task: 'donor'
+                })
+            });
+        });
+
+        delete req.session.aiApproval;
+
+        res.redirect('/admin/ai-assistant/donor-updates?saved=1');
+
+    } catch (err) {
+        if (err.code === '23505') {
+            return res.status(409).send(
+                'This donor update has already been saved.'
+            );
+        }
+
+        next(err);
+    }
+});
+
+router.get('/ai-assistant/donor-updates', canEdit, async (req, res, next) => {
+    try {
+        const updates = await db('src.donor_updates as d')
+            .join(
+                'src.staff_users as s',
+                'd.user_id',
+                's.user_id'
+            )
+            .select(
+                'd.*',
+                's.display_name as approved_by'
+            )
+            .orderBy('d.approved_at', 'desc')
+            .limit(100);
+
+        res.render('admin/donor-updates', {
+            title: 'Approved Donor Updates',
+            activePage: 'ai-assistant',
+            updates,
+            saved: req.query.saved === '1'
+        });
 
     } catch (err) {
         next(err);

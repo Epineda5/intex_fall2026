@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Community Stories | SRCA</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+
+    <style>
+        .stories-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 60px 24px;
+        }
+
+        .stories-intro {
+            max-width: 760px;
+            margin-bottom: 45px;
+        }
+
+        .stories-intro h1 {
+            font-size: clamp(36px, 5vw, 60px);
+            line-height: 1.15;
+            margin: 15px 0;
+        }
+
+        .stories-intro p {
+            font-size: 18px;
+            line-height: 1.7;
+            color: #62665d;
+        }
+
+        .public-stories-grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+            gap: 25px;
+            align-items: start;
+        }
+
+        .public-story-card {
+            background: white;
+            border: 1px solid #d9d5c9;
+            border-radius: 12px;
+            padding: 28px;
+            overflow-wrap: anywhere;
+        }
+
+        .public-story-card h2 {
+            margin: 15px 0;
+            line-height: 1.3;
+            font-size: 26px;
+        }
+
+        .story-project-label {
+            color: #386343;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .story-published-date {
+            font-size: 13px;
+            color: #62665d;
+            margin-bottom: 20px;
+        }
+
+        .public-story-body {
+            white-space: pre-wrap;
+            line-height: 1.8;
+        }
+
+        .story-empty {
+            padding: 35px;
+            background: #f7f7f2;
+            border-radius: 12px;
+            border: 1px solid #d9d5c9;
+        }
+
+        .story-cta {
+            margin-top: 45px;
+            padding: 30px;
+            background: #eef2e8;
+            border-radius: 12px;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <%- include('../partials/header') %>
+
+    <main class="stories-container">
+
+        <section class="stories-intro">
+
+            <div class="label">
+                Community Voices / Solomon Islands
+            </div>
+
+            <h1>Stories of community impact.</h1>
+
+            <p>
+                Discover stories from the communities and
+                projects we support through education,
+                essential needs and meaningful employment.
+            </p>
+
+        </section>
+
+        <% if (!stories.length) { %>
+
+            <section class="story-empty">
+
+                <h2>More stories coming soon.</h2>
+
+                <p>
+                    Community stories are published following
+                    staff review and appropriate participant consent.
+                </p>
+
+            </section>
+
+        <% } else { %>
+
+            <section class="public-stories-grid"
+                     aria-label="Community stories">
+
+                <% stories.forEach(story => { %>
+
+                    <article class="public-story-card">
+
+                        <div class="story-project-label">
+                            <%= story.project_name || 'Community Impact' %>
+                        </div>
+
+                        <h2><%= story.title %></h2>
+
+                        <div class="story-published-date">
+
+                            Published
+
+                            <%= new Date(story.published_at)
+                                .toLocaleDateString('en-US', {
+                                    year: 'numeric',
+                                    month: 'long',
+                                    day: 'numeric'
+                                }) %>
+
+                        </div>
+
+                        <div class="public-story-body"><%= story.body %></div>
+
+                    </article>
+
+                <% }); %>
+
+            </section>
+
+        <% } %>
+
+        <section class="story-cta">
+
+            <h2>Be part of the next story.</h2>
+
+            <p style="margin: 15px 0 25px;">
+                Learn how you can support community-led
+                opportunities in the Solomon Islands.
+            </p>
+
+            <a href="/get-involved"
+               class="button primary">
+                Get Involved
+            </a>
+
+        </section>
+
+    </main>
+
+    <%- include('../partials/footer') %>
+
+</body>
+
+</html>

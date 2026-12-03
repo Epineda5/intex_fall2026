@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title><%= title %> | SRCA</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+
+    <style>
+        .donor-update-card {
+            padding: 24px;
+            border: 1px solid #d9d5c9;
+            border-radius: 10px;
+            background: white;
+            margin-bottom: 20px;
+        }
+
+        .donor-update-body {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.8;
+            padding: 20px;
+            background: #f7f7f2;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .donor-update-meta {
+            font-size: 13px;
+            color: #62665d;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="admin-layout">
+
+    <%- include('sidebar') %>
+
+    <main class="admin-main">
+
+        <div style="display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: 15px;
+                    padding: 20px 32px;
+                    background: #fcfaf4;
+                    border-bottom: 1px solid #d9d5c9;">
+
+            <span>Staff Portal / Approved Donor Updates</span>
+
+            <a href="/admin/ai-assistant"
+               class="admin-button">
+                Back to AI Assistant
+            </a>
+
+        </div>
+
+        <div class="admin-content">
+
+            <div class="admin-welcome">
+
+                <div class="label">
+                    Donor Communications
+                </div>
+
+                <h1>Approved Donor Updates</h1>
+
+                <p>
+                    Review previously generated and approved
+                    donor communications.
+                </p>
+
+            </div>
+
+            <% if (saved) { %>
+
+                <section class="admin-panel"
+                         style="background: #e9f4e9;">
+
+                    <strong>
+                        Donor update successfully approved and saved.
+                    </strong>
+
+                </section>
+
+            <% } %>
+
+            <section class="admin-panel">
+
+                <h2>Update History</h2>
+
+                <p style="margin-bottom: 20px;">
+                    Showing up to 100 recent approved updates.
+                    These updates have not been emailed automatically.
+                </p>
+
+                <% if (!updates.length) { %>
+
+                    <p>No approved donor updates yet.</p>
+
+                <% } %>
+
+                <% updates.forEach(update => { %>
+
+                    <article class="donor-update-card">
+
+                        <span class="status-badge"
+                              style="background: #e9f4e9;
+                                     color: #285c32;">
+
+                            Approved
+
+                        </span>
+
+                        <h3 style="margin-top: 15px;">
+                            <%= update.title %>
+                        </h3>
+
+                        <div class="donor-update-meta">
+
+                            Approved by
+                            <%= update.approved_by %>
+
+                            ·
+
+                            <%= new Date(update.approved_at)
+                                .toLocaleString() %>
+
+                        </div>
+
+                        <div class="donor-update-body"
+                             id="update-<%= update.donor_update_id %>"><%= update.body %></div>
+
+                        <button type="button"
+                                class="admin-button copy-update"
+                                data-target="update-<%= update.donor_update_id %>">
+
+                            Copy Donor Update
+
+                        </button>
+
+                    </article>
+
+                <% }); %>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script>
+    document.querySelectorAll('.copy-update')
+        .forEach(button => {
+
+            button.addEventListener('click', async () => {
+                const content = document.getElementById(
+                    button.dataset.target
+                );
+
+                try {
+                    await navigator.clipboard.writeText(
+                        content.textContent
+                    );
+
+                    button.textContent = 'Copied!';
+
+                    setTimeout(() => {
+                        button.textContent = 'Copy Donor Update';
+                    }, 2000);
+
+                } catch (error) {
+                    alert('Unable to copy automatically. Select and copy the text manually.');
+                }
+            });
+
+        });
+</script>
+
+</body>
+</html>

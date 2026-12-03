@@ -33,6 +33,13 @@
 
                     <h2>Generate AI Assistance</h2>
 
+<div style="margin: 15px 0 25px;">
+    <a href="/admin/ai-assistant/donor-updates"
+       class="admin-button">
+        View Approved Donor Updates
+    </a>
+</div>
+
                     <% if (typeof inquiry !== 'undefined' && inquiry) { %>
     <div style="background: #f7f7f2; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
         <h3>Selected CRM Inquiry</h3>
@@ -168,6 +175,57 @@
 
         <button type="submit" class="btn btn-primary">
             Approve & Save to CRM
+        </button>
+
+    </form>
+
+<% } %>
+<% if (task === 'donor') { %>
+
+    <form action="/admin/ai-assistant/donor/save"
+          method="POST"
+          style="margin-top: 25px;">
+
+        <input type="hidden"
+               name="_csrf"
+               value="<%= csrfToken %>">
+
+        <input type="hidden"
+               name="approval_token"
+               value="<%= typeof approvalToken !== 'undefined' ? approvalToken : '' %>">
+
+        <div class="form-group">
+            <label>Donor Update Title</label>
+
+            <input type="text"
+                   name="title"
+                   maxlength="200"
+                   placeholder="Monthly Community Impact Update"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Review and Edit Donor Update</label>
+
+            <textarea name="approved_result"
+                      rows="12"
+                      maxlength="10000"
+                      required><%= result %></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>
+                <input type="checkbox"
+                       name="review_confirmed"
+                       required>
+
+                I have reviewed this update for accuracy,
+                privacy and appropriate use of approved results.
+            </label>
+        </div>
+
+        <button type="submit" class="admin-button">
+            Approve & Save Donor Update
         </button>
 
     </form>
