@@ -1,193 +1,438 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
     <meta charset="UTF-8">
+
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
     <title>SRCA Field App</title>
 
-    <link rel="stylesheet" href="/css/style.css">
-    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/field/field.css">
 
-    <style>
-        .field-container {
-            max-width: 650px;
-            margin: 0 auto;
-            padding: 24px 16px;
-        }
+    <script src="/field/field.js" defer></script>
 
-        .field-card {
-            background: #fffdf7;
-            border: 1px solid #d9d5c9;
-            padding: 24px;
-            margin-bottom: 20px;
-            border-radius: 6px;
-        }
-
-        .field-header {
-            background: #263c36;
-            color: white;
-            padding: 24px;
-        }
-
-        .field-card button {
-            width: 100%;
-            padding: 14px;
-            background: #263c36;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-
-        .field-entry {
-            padding: 16px 0;
-            border-bottom: 1px solid #d9d5c9;
-        }
-    </style>
 </head>
 
 <body>
 
-    <header class="field-header"
-        style="display: flex; justify-content: space-between;
-               align-items: center; flex-wrap: wrap; gap: 16px;">
+    <!-- Field app header -->
+    <header class="field-header">
 
-    <div>
-        <h2>SRCA Field App</h2>
-        <p>Welcome, <%= currentUser.display_name %></p>
-    </div>
+        <div class="field-brand">
 
-    <a href="/admin" class="admin-button"
-       style="background: #fffdf7; color: #263c36;">
-        ← Return to Staff Dashboard
-    </a>
+            <img src="/images/logo.png"
+                 alt="SolCA organization logo">
+
+            <div>
+                <strong>SRCA Field App</strong>
+                <small>Community Impact</small>
+            </div>
+
+        </div>
+
+        <a href="/admin" class="field-admin-link">
+            Staff Portal
+        </a>
 
     </header>
 
-    <main class="field-container">
+    <main class="field-container" id="home">
 
-        <% if (success) { %>
-            <div class="field-card" role="status">
-                Submission saved successfully.
-                Awaiting administrative approval.
+        <!-- Internet connection status -->
+        <div class="connection-banner"
+             id="connection-banner"
+             role="status">
+
+            <strong id="connection-title">
+                Checking connection...
+            </strong>
+
+            <p id="connection-message"></p>
+
+        </div>
+
+        <!-- Dashboard introduction -->
+        <section class="field-welcome">
+
+            <small class="eyebrow">FIELD OPERATIONS</small>
+
+            <h1>Record your work.</h1>
+
+            <p>
+                Welcome, <%= currentUser.display_name %>.
+                Capture community progress wherever you are.
+            </p>
+
+        </section>
+
+        <!-- Main action -->
+        <a href="#new-entry" class="new-entry-button">
+
+            <span class="plus-icon">+</span>
+
+            <div>
+                <strong>New Field Entry</strong>
+                <small>Record activities and results</small>
             </div>
+
+            <span>→</span>
+
+        </a>
+
+        <!-- Dashboard statistics -->
+        <div class="field-stats">
+
+            <a href="#my-entries" class="stat-card">
+
+                <span>Recent Entries</span>
+
+                <strong><%= entries.length %></strong>
+
+                <small>Latest submitted records</small>
+
+            </a>
+
+            <a href="#sync-queue" class="stat-card">
+
+                <span>Sync Queue</span>
+
+                <strong id="sync-count">—</strong>
+
+                <small>Offline sync coming soon</small>
+
+            </a>
+
+        </div>
+
+        <!-- Successful submission message -->
+        <% if (success) { %>
+
+            <div class="success-message" role="status">
+
+                <strong>Entry submitted successfully!</strong>
+
+                <p>
+                    Your entry is awaiting administrative approval.
+                </p>
+
+            </div>
+
         <% } %>
 
-        <section class="field-card admin-panel">
+        <!-- Field entry form -->
+        <section class="field-card" id="new-entry">
+
+            <small class="eyebrow">NEW RECORD</small>
 
             <h2>Record Field Visit</h2>
 
-            <p>Record project activity and impact metrics.</p>
+            <p class="muted">
+                Record project activity and impact metrics.
+            </p>
 
-            <form action="/field/submit" method="POST">
+            <form action="/field/submit"
+                  method="POST"
+                  id="field-entry-form">
 
+                <!-- Protect the form against CSRF attacks -->
                 <input type="hidden"
                        name="_csrf"
                        value="<%= csrfToken %>">
 
+                <!-- Select an existing project -->
                 <div class="form-group">
-                    <label for="project_id">Project</label>
+
+                    <label for="project_id">
+                        Project or Business *
+                    </label>
 
                     <select id="project_id"
-                            name="project_id" required>
+                            name="project_id"
+                            required>
 
-                        <option value="">Select project</option>
+                        <option value="">
+                            Select project
+                        </option>
 
                         <% projects.forEach(project => { %>
+
                             <option value="<%= project.project_id %>">
+
                                 <%= project.name %>
+
                             </option>
+
                         <% }); %>
 
                     </select>
+
                 </div>
 
+                <!-- Select an existing impact metric -->
                 <div class="form-group">
-                    <label for="metric_type_id">Impact Metric</label>
+
+                    <label for="metric_type_id">
+                        Impact Metric *
+                    </label>
 
                     <select id="metric_type_id"
-                            name="metric_type_id" required>
+                            name="metric_type_id"
+                            required>
 
-                        <option value="">Select metric</option>
+                        <option value="">
+                            Select metric
+                        </option>
 
                         <% metrics.forEach(metric => { %>
+
                             <option value="<%= metric.metric_type_id %>">
+
                                 <%= metric.name %>
                                 (<%= metric.unit %>)
+
                             </option>
+
                         <% }); %>
 
                     </select>
+
                 </div>
 
+                <!-- Record the metric value -->
                 <div class="form-group">
-                    <label for="value">Recorded Value</label>
+
+                    <label for="value">
+                        Recorded Value *
+                    </label>
 
                     <input type="number"
                            id="value"
                            name="value"
                            min="0"
                            step="0.01"
+                           placeholder="Enter a number"
                            required>
+
                 </div>
 
+                <!-- Additional information -->
                 <div class="form-group">
-                    <label for="notes">Field Notes</label>
+
+                    <label for="notes">
+                        Field Notes
+                    </label>
 
                     <textarea id="notes"
                               name="notes"
-                              placeholder="Describe the visit..."></textarea>
+                              rows="5"
+                              placeholder="Describe the activity, progress or results..."></textarea>
+
                 </div>
 
-                <button type="submit">
+                <button type="submit"
+                        class="primary-button"
+                        id="submit-entry">
+
                     Submit Field Entry
+
                 </button>
+
+                <p class="form-hint">
+                    Entries are reviewed by staff before appearing
+                    on the public website.
+                </p>
 
             </form>
 
         </section>
 
-        <section class="field-card">
+        <!-- Offline synchronization section -->
+        <section class="field-card" id="sync-queue">
+
+            <small class="eyebrow">SYNCHRONIZATION</small>
+
+            <h2>Sync Queue</h2>
+
+            <div class="empty-state">
+
+                <span class="empty-icon">↻</span>
+
+                <strong>Offline sync coming soon</strong>
+
+                <p>
+                    Local storage and automatic synchronization
+                    will be enabled in the next development phase.
+                </p>
+
+            </div>
+
+            <button type="button"
+                    class="secondary-button"
+                    disabled>
+
+                Sync Now
+
+            </button>
+
+        </section>
+
+        <!-- Previous submissions -->
+        <section class="field-card" id="my-entries">
+
+            <small class="eyebrow">ENTRY HISTORY</small>
 
             <h2>My Submissions</h2>
 
+            <p class="muted">
+                View your recent entries and review status.
+            </p>
+
             <% if (!entries.length) { %>
-                <p>No submissions yet.</p>
+
+                <div class="empty-state">
+
+                    <strong>No submissions yet</strong>
+
+                    <p>
+                        Create your first field entry to get started.
+                    </p>
+
+                </div>
+
             <% } %>
 
             <% entries.forEach(entry => { %>
 
-                <div class="field-entry">
+                <article class="field-entry">
 
-                    <strong><%= entry.project_name %></strong>
+                    <div class="entry-heading">
 
-                    <p>
+                        <strong>
+                            <%= entry.project_name %>
+                        </strong>
+
+                        <span class="status-badge <%= entry.review_status %>">
+
+                            <%= entry.review_status %>
+
+                        </span>
+
+                    </div>
+
+                    <small class="muted">
+
                         <%= new Date(entry.observed_at)
                             .toLocaleDateString() %>
-                    </p>
 
-                    <span class="status-badge">
-                        <%= entry.review_status %>
-                    </span>
+                    </small>
 
-                    <p><%= entry.notes || '' %></p>
+                    <% if (entry.notes) { %>
 
-                    <% if (entry.review_notes) { %>
-                        <p>
-                            Reviewer notes:
-                            <%= entry.review_notes %>
-                        </p>
+                        <p><%= entry.notes %></p>
+
                     <% } %>
 
-                </div>
+                    <% if (entry.review_notes) { %>
+
+                        <div class="review-note">
+
+                            <strong>Reviewer notes</strong>
+
+                            <p><%= entry.review_notes %></p>
+
+                        </div>
+
+                    <% } %>
+
+                </article>
 
             <% }); %>
 
         </section>
 
+        <!-- Staff account information -->
+        <section class="field-card" id="profile">
+
+            <small class="eyebrow">ACCOUNT</small>
+
+            <h2>My Profile</h2>
+
+            <p>
+                <strong><%= currentUser.display_name %></strong>
+            </p>
+
+            <p class="muted">
+                SRCA Staff Account
+            </p>
+
+            <a href="/admin" class="secondary-button">
+
+                Return to Staff Portal
+
+            </a>
+
+        </section>
+
+        <footer class="field-footer">
+
+            Solomon Rise & Care Association
+
+        </footer>
+
     </main>
+
+    <!-- Mobile bottom navigation -->
+    <nav class="bottom-nav"
+         aria-label="Field app navigation">
+
+        <a href="#home" class="nav-item active">
+
+            <svg viewBox="0 0 24 24">
+                <path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/>
+            </svg>
+
+            <span>Home</span>
+
+        </a>
+
+        <a href="#my-entries" class="nav-item">
+
+            <svg viewBox="0 0 24 24">
+                <rect x="5" y="4" width="14" height="17" rx="2"/>
+                <path d="M9 9H15M9 13H15M9 17H15"/>
+            </svg>
+
+            <span>Entries</span>
+
+        </a>
+
+        <a href="#sync-queue" class="nav-item">
+
+            <svg viewBox="0 0 24 24">
+                <path d="M20 7V3M20 7H16"/>
+                <path d="M20 7A9 9 0 0 0 4 9"/>
+                <path d="M4 17V21M4 17H8"/>
+                <path d="M4 17A9 9 0 0 0 20 15"/>
+            </svg>
+
+            <span>Sync</span>
+
+        </a>
+
+        <a href="#profile" class="nav-item">
+
+            <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21V19A8 8 0 0 1 20 19V21"/>
+            </svg>
+
+            <span>Profile</span>
+
+        </a>
+
+    </nav>
 
 </body>
 </html>
