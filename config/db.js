@@ -1,4 +1,8 @@
+
 require('dotenv').config();
+
+const fs = require('fs');
+const path = require('path');
 
 const knex = require('knex')({
     client: 'pg',
@@ -8,7 +12,17 @@ const knex = require('knex')({
         user: process.env.DB_USER || 'postgres',
         password: process.env.DB_PASSWORD,
         database: process.env.DB_NAME || 'src_app',
-        port: Number(process.env.DB_PORT || 5432)
+        port: Number(process.env.DB_PORT || 5432),
+
+        ssl: process.env.DB_SSL === 'true'
+            ? {
+                rejectUnauthorized: true,
+                ca: fs.readFileSync(
+                    path.join(__dirname, 'rds-global-bundle.pem'),
+                    'utf8'
+                )
+            }
+            : false
     },
 
     pool: {
