@@ -12,6 +12,11 @@
     <title>Contact Us | Solomon Rise & Care</title>
 
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/vendor/tom-select.css">
+
+    <script src="/vendor/tom-select.complete.min.js" defer></script>
+
+    <script src="/js/country-select.js" defer></script>
 
 </head>
 
@@ -409,13 +414,12 @@
                                             Country *
                                         </label>
 
-                                        <input type="text"
-                                               id="country"
-                                               name="country"
-                                               value="<%= data.country || '' %>"
-                                               autocomplete="country-name"
-                                               maxlength="100"
-                                               required>
+                                        <select id="country"
+                                                name="country"
+                                                data-selected="<%= data.country || '' %>"
+                                                required>
+                                            <option value="">Search or select a country</option>
+                                        </select>
 
                                     </div>
 
