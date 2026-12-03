@@ -33,12 +33,36 @@
 
                     <h2>Generate AI Assistance</h2>
 
+                    <% if (typeof inquiry !== 'undefined' && inquiry) { %>
+    <div style="background: #f7f7f2; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+        <h3>Selected CRM Inquiry</h3>
+
+        <p><strong>Subject:</strong> <%= inquiry.subject %></p>
+
+        <p><strong>Current Category:</strong> <%= inquiry.category %></p>
+
+        <p><strong>Original Message:</strong></p>
+
+        <p style="white-space: pre-wrap;"><%= inquiry.message %></p>
+
+        <p style="font-size: 13px; color: #62665d;">
+            Enter an anonymized version of this inquiry below.
+            Remove names, contact information and other personal details
+            before generating an AI response.
+        </p>
+    </div>
+<% } %>
+
                     <p style="margin-bottom: 20px;">
                         Select a task and provide relevant, non-sensitive information.
                     </p>
 
                     <form action="/admin/ai-assistant/generate" method="POST">
-
+                        <% if (typeof inquiry !== 'undefined' && inquiry) { %>
+                            <input type="hidden"
+                                name="inquiry_id"
+                                value="<%= inquiry.inquiry_id %>">
+                        <% } %>
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
                         <div class="form-group">
@@ -114,7 +138,37 @@
                         </p>
 
                         <div style="white-space: pre-wrap; overflow-wrap: anywhere; background: #f7f7f2; padding: 20px; border-radius: 8px; line-height: 1.7;"><%= result %></div>
+                        <% if (typeof inquiry !== 'undefined' && inquiry &&
+       ['triage', 'reply'].includes(task)) { %>
 
+    <form action="/admin/ai-assistant/save" method="POST"
+          style="margin-top: 20px;">
+
+        <input type="hidden" name="_csrf"
+               value="<%= csrfToken %>">
+
+        <input type="hidden" name="inquiry_id"
+               value="<%= inquiry.inquiry_id %>">
+
+        <input type="hidden" name="task"
+               value="<%= task %>">
+
+        <div class="form-group">
+            <label>Review and Edit AI Result</label>
+
+            <textarea name="approved_result"
+                      rows="8"
+                      maxlength="10000"
+                      required><%= result %></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Approve & Save to CRM
+        </button>
+
+    </form>
+
+<% } %>
                     </section>
 
                 <% } %>

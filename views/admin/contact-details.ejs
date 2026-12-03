@@ -187,6 +187,14 @@
 
                             <h3><%= inquiry.subject %></h3>
 
+                            <% if (canEdit) { %>
+    <a href="/admin/ai-assistant?inquiry_id=<%= inquiry.inquiry_id %>"
+       class="btn btn-primary"
+       style="display: inline-block; margin-bottom: 16px;">
+        AI Inquiry Assistant
+    </a>
+<% } %>
+
                             <p>
                                 Received:
                                 <%= dateLabel(inquiry.received_at) %>
@@ -340,7 +348,7 @@
                                             : message.direction %>
                                     </strong>
 
-                                    <p><%= message.body %></p>
+                                    <p style="white-space: pre-wrap; overflow-wrap: anywhere;"><%= message.body %></p>
 
                                     <small>
                                         <%= message.display_name || 'Unattributed' %>

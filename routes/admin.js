@@ -2510,20 +2510,61 @@ async function getApprovedProjectMetrics() {
 }
 
 // AI ASSISTANT
-router.get('/ai-assistant', canEdit, (req, res) => {
-    res.render('admin/ai-assistant', {
-        title: 'AI Assistant',
-        activePage: 'ai-assistant',
-        result: null,
-        error: null,
-        task: '',
-        input: ''
-    });
+router.get('/ai-assistant', canEdit, async (req, res, next) => {
+    try {
+        let inquiry = null;
+
+        if (req.query.inquiry_id) {
+            inquiry = await table('inquiries')
+                .where('inquiry_id', req.query.inquiry_id)
+                .select('inquiry_id', 'subject', 'message', 'category')
+                .first();
+
+            if (!inquiry) {
+                return res.status(404).send('Inquiry not found.');
+            }
+        }
+
+        res.render('admin/ai-assistant', {
+            title: 'AI Assistant',
+            activePage: 'ai-assistant',
+            result: null,
+            error: null,
+            task: inquiry ? 'triage' : '',
+            input: '',
+            inquiry
+        });
+
+    } catch (err) {
+        next(err);
+    }
 });
 
-router.post('/ai-assistant/generate', canEdit, async (req, res) => {
+router.post('/ai-assistant/generate', canEdit, async (req, res, next) => {
     const task = clean(req.body.task);
     const input = clean(req.body.input);
+    const inquiryId = clean(req.body.inquiry_id);
+
+    let inquiry = null;
+
+    if (inquiryId) {
+        if (!validId(inquiryId)) {
+            return res.status(400).send('Invalid inquiry ID.');
+        }
+
+        try {
+            inquiry = await table('inquiries')
+                .where('inquiry_id', inquiryId)
+                .select('inquiry_id', 'subject', 'message', 'category')
+                .first();
+
+            if (!inquiry) {
+                return res.status(404).send('Inquiry not found.');
+            }
+        } catch (err) {
+            return next(err);
+        }
+    }
 
     const renderPage = (result, error) => {
         res.render('admin/ai-assistant', {
@@ -2532,7 +2573,8 @@ router.post('/ai-assistant/generate', canEdit, async (req, res) => {
             result,
             error,
             task,
-            input
+            input,
+            inquiry
         });
     };
 
@@ -2647,6 +2689,61 @@ router.post('/ai-assistant/generate', canEdit, async (req, res) => {
             null,
             'AI generation failed. Please try again later.'
         );
+    }
+});
+
+// APPROVE AND SAVE AI RESULT
+
+router.post('/ai-assistant/save', canEdit, async (req, res, next) => {
+    try {
+        const inquiryId = clean(req.body.inquiry_id);
+        const task = clean(req.body.task);
+        const result = clean(req.body.approved_result);
+
+        if (!validId(inquiryId) ||
+            !['triage', 'reply'].includes(task) ||
+            !result ||
+            result.length > 10000) {
+            return res.status(400).send('Invalid AI approval.');
+        }
+
+        const inquiry = await table('inquiries')
+            .where('inquiry_id', inquiryId)
+            .first();
+
+        if (!inquiry) {
+            return res.status(404).send('Inquiry not found.');
+        }
+
+        const label = task === 'triage'
+            ? 'Approved AI Classification'
+            : 'Approved AI Draft Reply';
+
+        await table('inquiry_messages').insert({
+            inquiry_id: inquiryId,
+            user_id: staffId(req),
+            direction: 'internal',
+            body: label + '\n\n' + result,
+            status: 'saved',
+            ai_generated: true,
+            created_at: new Date(),
+            sent_at: null
+        });
+
+        await audit(
+            req,
+            'approve_ai_result',
+            'inquiry',
+            inquiryId,
+            { task }
+        );
+
+        res.redirect(
+            `/admin/crm/contacts/${inquiry.contact_id}`
+        );
+
+    } catch (err) {
+        next(err);
     }
 });
 
