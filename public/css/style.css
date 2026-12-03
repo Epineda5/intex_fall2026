@@ -2539,3 +2539,99 @@ th {
 .contact-field .ts-dropdown .option {
     padding: 10px 14px;
 }
+
+
+/* Align the three program buttons */
+.pillar-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.pillar-card .pad {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.pillar-card .pad p {
+    flex: 1;
+}
+
+.pillar-card .button {
+    margin-top: auto;
+    align-self: flex-start;
+}
+
+/* =========================================
+   PRIVACY POLICY
+   ========================================= */
+
+   .privacy-intro {
+    background-color: var(--paper);
+    text-align: center;
+}
+
+/* Keep the introduction centered. */
+.privacy-intro h1 {
+    font-family: Georgia, serif;
+    font-weight: 400;
+    margin-top: 12px;
+}
+
+.privacy-intro p {
+    max-width: 650px;
+    margin: 20px auto 0;
+    color: var(--muted);
+}
+
+/* Limit the width for comfortable reading. */
+.privacy-content {
+    max-width: 960px;
+}
+
+.privacy-content h2 {
+    font-family: Arial, sans-serif;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-top: 36px;
+    margin-bottom: 16px;
+    color: var(--green);
+}
+
+.privacy-content h2:first-child {
+    margin-top: 0;
+}
+
+.privacy-content p,
+.privacy-content li {
+    line-height: 1.8;
+}
+
+.privacy-content ul {
+    padding-left: 24px;
+    margin-bottom: 24px;
+}
+
+.privacy-content li::marker {
+    color: var(--accent);
+}
+
+/* Highlight the contact information. */
+.privacy-contact {
+    background-color: #e5eae1;
+    padding: 32px;
+    margin-top: 40px;
+}
+
+@media (max-width: 760px) {
+
+    .privacy-content h2 {
+        font-size: 21px;
+    }
+
+    .privacy-contact {
+        padding: 24px;
+    }
+
+}

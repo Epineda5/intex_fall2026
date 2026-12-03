@@ -140,5 +140,10 @@ router.post('/contact', (req, res) => {
 
 });
 
+router.get('/privacy', (req, res) => {
+    res.render('public/privacy');
+});
+// Displays the public privacy policy page.
+
 module.exports = router;
 // Allows index.js to use this router.
