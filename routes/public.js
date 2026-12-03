@@ -1,14 +1,20 @@
 const express = require('express');
-// Imports Express.
-
 const db = require('../config/db');
-// Imports the PostgreSQL database connection.
+const { getPublishedContent } = require('../utils/website-content');
 
 const router = express.Router();
 // Creates a router for our public website.
 
-router.get('/', (req, res) => {
-    res.render('public/home');
+router.get('/', async (req, res, next) => {
+    try {
+        const content = await getPublishedContent('home');
+
+        res.render('public/home', {
+            content
+        });
+    } catch (err) {
+        next(err);
+    }
 });
 // Displays our charity homepage.
 
@@ -32,8 +38,16 @@ router.get('/job-creation', (req, res) => {
 });
 // Displays the job-creation.ejs page.
 
-router.get('/about', (req, res) => {
-    res.render('public/about');
+router.get('/about', async (req, res, next) => {
+    try {
+        const content = await getPublishedContent('about');
+
+        res.render('public/about', {
+            content
+        });
+    } catch (err) {
+        next(err);
+    }
 });
 // Displays the About Us page.
 
