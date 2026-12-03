@@ -12,7 +12,7 @@ let app = express();
 
 app.use('/field/submit', bodyParser.urlencoded({
     extended: true,
-    limit: '2mb'
+    limit: '4mb'
 }));
 
 // Allow larger submissions containing compressed photos.

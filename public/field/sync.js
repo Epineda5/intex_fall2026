@@ -70,13 +70,22 @@ async function updateQueue(message) {
 
         article.append(heading, location, date);
 
-        if (entry.photo) {
+        if (entry.sync_error) {
+
+            const errorMessage = document.createElement('p');
+            errorMessage.className = 'sync-error';
+            errorMessage.textContent = entry.sync_error;
+
+            article.appendChild(errorMessage);
+        }
+
+        if (entry.photo || entry.photos?.length) {
 
             const photo = document.createElement('p');
             photo.className = 'form-hint';
 
             photo.textContent =
-                'Photo and consent saved on this device.';
+                (entry.photos?.length || 1) + ' photo(s) and consent saved on this device.';
 
             article.appendChild(photo);
 
@@ -229,9 +238,18 @@ async function syncEntries() {
 
             }
 
+            // Require server support for the new photo array format.
+            if (
+                entry.photos?.length &&
+                auth.multiple_photo_upload_supported !== true
+            ) {
+                waiting++;
+                continue;
+            }
+
             // Wait for permanent photo storage support.
             if (
-                entry.photo &&
+                (entry.photo || entry.photos?.length) &&
                 auth.photo_upload_supported !== true
             ) {
 
@@ -266,11 +284,18 @@ async function syncEntries() {
                 owner: ignoredOwner,
                 project_name: ignoredName,
                 conflict: ignoredConflict,
+                sync_error: ignoredSyncError,
+                sync_status: ignoredSyncStatus,
                 photo,
+                photos,
                 ...data
             } = entry;
 
-            if (photo) {
+            if (photos?.length) {
+
+                data.photos = JSON.stringify(photos);
+
+            } else if (photo) {
 
                 data.photo = JSON.stringify(photo);
 
@@ -332,6 +357,18 @@ async function syncEntries() {
 
                 if (!response.ok) {
 
+                    const result = await response.json()
+                        .catch(() => ({}));
+
+                    entry.sync_status = response.status;
+
+                    entry.sync_error =
+                        result.error ||
+                        'Synchronization failed (HTTP ' +
+                        response.status + ').';
+
+                    await queueSave(entry);
+
                     failed++;
                     continue;
 
@@ -344,7 +381,7 @@ async function syncEntries() {
                     result.entry_id === entry.entry_id;
 
                 const photoSaved =
-                    !photo ||
+                    (!photo && !photos?.length) ||
                     result.photo_saved === true;
 
                 const storySaved =

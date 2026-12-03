@@ -39,6 +39,22 @@ async function prepareOfflineAccess() {
 
             // Copy the form without staff history or profile details.
             const offlineForm = form.cloneNode(true);
+            // Remove generated photo controls from the offline copy.
+            offlineForm.querySelectorAll(
+                '#completed-photos, #confirm-photo-consent'
+            ).forEach(element => element.remove());
+
+            offlineForm.querySelector('#photo-preview')
+                .removeAttribute('src');
+
+            ['photo-preview', 'photo-consent', 'remove-photo']
+                .forEach(id => {
+                    offlineForm.querySelector('#' + id).hidden = true;
+                });
+
+            offlineForm.querySelector('#field-photo').disabled = false;
+            offlineForm.querySelector('#photo-status').textContent = '';
+
 
             if (window.restoreOfflineProjects) {
                 window.restoreOfflineProjects(offlineForm);

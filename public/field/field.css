@@ -655,3 +655,40 @@ textarea:focus-visible,
 .submission-details-link:hover {
     background: #d1e3d5;
 }
+
+/* Prevent automatic input zoom on mobile devices. */
+@media screen and (max-width: 768px) {
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
+/* Confirmed photo cards. */
+.saved-photo-card {
+    padding: 16px;
+    margin: 12px 0;
+    border: 1px solid #d9d5c9;
+    border-radius: 12px;
+}
+
+.saved-photo-card img {
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+}
+
+#completed-photos {
+    margin-top: 16px;
+}
+
+/* Display synchronization errors clearly. */
+.sync-error {
+    color: #9b462e;
+    background: #fff0e9;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}

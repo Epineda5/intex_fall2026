@@ -640,6 +640,87 @@ function getPhotoData() {
 }
 
 
+// Store completed photos with their individual consent.
+const completedPhotos = [];
+
+const photoList = document.createElement('div');
+photoList.id = 'completed-photos';
+
+const addAnotherPhoto = document.createElement('button');
+addAnotherPhoto.type = 'button';
+addAnotherPhoto.id = 'confirm-photo-consent';
+addAnotherPhoto.className = 'secondary-button';
+addAnotherPhoto.textContent = 'Confirm Photo & Consent';
+
+photoConsent.after(photoList, addAnotherPhoto);
+
+// Display saved photos and allow individual removal.
+function renderCompletedPhotos() {
+
+    photoList.replaceChildren();
+
+    completedPhotos.forEach((photo, index) => {
+
+        const card = document.createElement('div');
+        card.className = 'saved-photo-card';
+
+        const image = document.createElement('img');
+        image.src = photo.image;
+        image.className = 'photo-preview';
+        image.alt = 'Project photo ' + (index + 1);
+
+        const label = document.createElement('p');
+        label.textContent =
+            'Photo ' + (index + 1) + ' - Consent recorded';
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'secondary-button';
+        remove.textContent = 'Remove Photo';
+
+        remove.addEventListener('click', () => {
+            completedPhotos.splice(index, 1);
+            renderCompletedPhotos();
+        });
+
+        card.append(image, label, remove);
+        photoList.appendChild(card);
+    });
+
+    photoInput.disabled = completedPhotos.length >= 3;
+
+    addAnotherPhoto.disabled = completedPhotos.length >= 3;
+
+    addAnotherPhoto.textContent =
+        completedPhotos.length + '/3 saved - Confirm Photo & Consent';
+}
+
+// Confirm the current photo before adding another.
+addAnotherPhoto.addEventListener('click', () => {
+
+    if (processingPhoto || savingEntry) return;
+
+    if (completedPhotos.length >= 3) return;
+
+    if (!compressedPhoto) {
+        alert('Please choose a photo first.');
+        return;
+    }
+
+    if (!validatePhotoConsent()) return;
+
+    completedPhotos.push(getPhotoData());
+
+    clearPhoto();
+
+    renderCompletedPhotos();
+
+    photoStatus.textContent =
+        completedPhotos.length + ' of 3 photos saved.';
+});
+
+renderCompletedPhotos();
+
 // Save the field entry locally.
 form.addEventListener('submit', async event => {
 
@@ -693,7 +774,17 @@ form.addEventListener('submit', async event => {
         data.owner = owner;
 
         // Include photo and consent information.
-        data.photo = getPhotoData();
+        data.photos = [...completedPhotos];
+
+        const currentPhoto = getPhotoData();
+
+        if (currentPhoto) {
+            data.photos.push(currentPhoto);
+        }
+
+        if (data.photos.length > 3) {
+            throw new Error('Maximum three photos allowed.');
+        }
 
         const projectSelect =
             document.getElementById('project_id');
@@ -710,7 +801,11 @@ form.addEventListener('submit', async event => {
 
         form.reset();
 
+        completedPhotos.length = 0;
+
         clearPhoto();
+
+        renderCompletedPhotos();
 
         setDate();
 

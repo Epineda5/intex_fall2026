@@ -1,3 +1,158 @@
+// Correct a rejected project's classification.
+async function correctQueuedProject(entryId) {
+
+    if (syncing) {
+        alert('Please wait for synchronization to finish.');
+        return;
+    }
+
+    const entries = await getMyQueue();
+    const entry = entries.find(item => item.entry_id === entryId);
+
+    if (!entry || entry.conflict ||
+        entry.sync_status !== 400 ||
+        entry.sync_error !== 'Project and pillar do not match.') {
+        return;
+    }
+
+    const dialog = document.createElement('dialog');
+    dialog.style.cssText =
+        'width:90%;max-width:450px;padding:24px;border-radius:16px;';
+
+    const heading = document.createElement('h2');
+    heading.textContent = 'Correct Submission';
+
+    const instruction = document.createElement('p');
+    instruction.textContent =
+        'Correct the pillar and project. All other information will be preserved.';
+
+    // Copy the available pillar and project options.
+    const copy = document
+        .getElementById('field-entry-form').cloneNode(true);
+
+    window.restoreOfflineProjects(copy);
+
+    const pillar = copy.querySelector('#pillar');
+    const project = copy.querySelector('#project_id');
+
+    const projects = Array.from(project.options)
+        .filter(option => option.value);
+
+    pillar.removeAttribute('id');
+    project.removeAttribute('id');
+
+    const names = {
+        education: 'education',
+        basic_needs: 'clean water & shelter',
+        job_creation: 'job creation'
+    };
+
+    function refreshProjects() {
+
+        project.replaceChildren(new Option('Select project', ''));
+
+        projects.forEach(option => {
+            if ((option.dataset.pillar || '').trim().toLowerCase()
+                === names[pillar.value]) {
+                project.appendChild(option.cloneNode(true));
+            }
+        });
+    }
+
+    pillar.value = entry.pillar;
+    refreshProjects();
+    project.value = entry.project_id;
+
+    pillar.addEventListener('change', refreshProjects);
+
+    const pillarLabel = document.createElement('label');
+    pillarLabel.textContent = 'Pillar';
+    pillarLabel.appendChild(pillar);
+
+    const projectLabel = document.createElement('label');
+    projectLabel.textContent = 'Project';
+    projectLabel.appendChild(project);
+
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'secondary-button';
+    save.textContent = 'Save & Retry';
+
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'secondary-button';
+    cancel.textContent = 'Cancel';
+
+    cancel.addEventListener('click', () => dialog.close());
+
+    save.addEventListener('click', async () => {
+
+        if (!pillar.value || !project.value) {
+            alert('Please select a pillar and project.');
+            return;
+        }
+
+        if (syncing) {
+            alert('Please wait for synchronization to finish.');
+            return;
+        }
+
+        // Prevent synchronization while updating local storage.
+        syncing = true;
+        save.disabled = true;
+
+        let saved = false;
+
+        try {
+
+            const latest = (await getMyQueue()).find(
+                item => item.entry_id === entryId
+            );
+
+            if (!latest || latest.conflict ||
+                latest.sync_status !== 400 ||
+                latest.sync_error !== 'Project and pillar do not match.') {
+                alert('This entry is no longer available for correction.');
+                return;
+            }
+
+            latest.pillar = pillar.value;
+            latest.project_id = project.value;
+            latest.project_name =
+                project.options[project.selectedIndex].textContent.trim();
+
+            delete latest.sync_error;
+            delete latest.sync_status;
+
+            await queueSave(latest);
+            saved = true;
+
+            dialog.close();
+
+        } catch (error) {
+            alert('Could not update the entry. Please try again.');
+        } finally {
+            syncing = false;
+            save.disabled = false;
+        }
+
+        if (saved) {
+            await updateQueue();
+            await syncEntries();
+        }
+    });
+
+    dialog.append(
+        heading, instruction,
+        pillarLabel, projectLabel, save, cancel
+    );
+
+    dialog.addEventListener('close', () => dialog.remove());
+
+    document.body.appendChild(dialog);
+    dialog.showModal();
+}
+
 async function showQueuedEntry(entryId) {
 
     const entries = await queueList();
@@ -58,15 +213,26 @@ async function showQueuedEntry(entryId) {
     addDetail('Field Notes', entry.notes);
 
     const photoHeading = document.createElement('h3');
-    photoHeading.textContent = 'Submitted Photo';
+    photoHeading.textContent = 'Submitted Photos';
     dialog.appendChild(photoHeading);
 
     // Display the locally saved photo.
-    if (entry.photo?.image?.startsWith('data:image/jpeg;base64,')) {
+    const photos = entry.photos ||
+        (entry.photo ? [entry.photo] : []);
+
+    if (photos.length === 0) {
+        addDetail('Photo', 'No photo attached');
+    }
+
+    for (const photo of photos) {
+
+        if (!photo.image?.startsWith('data:image/jpeg;base64,')) {
+            continue;
+        }
 
         const image = document.createElement('img');
 
-        image.src = entry.photo.image;
+        image.src = photo.image;
         image.alt = 'Recorded field activity';
         image.style.cssText = `
             width: 100%;
@@ -77,7 +243,7 @@ async function showQueuedEntry(entryId) {
 
         dialog.appendChild(image);
 
-        const consent = entry.photo.consent || {};
+        const consent = photo.consent || {};
 
         addDetail('No People in Photo',
             consent.no_people ? 'Yes' : 'No');
@@ -94,8 +260,6 @@ async function showQueuedEntry(entryId) {
                 consent.guardian_consent ? 'Granted' : 'Not granted');
         }
 
-    } else {
-        addDetail('Photo', 'No photo attached');
     }
 
     if (entry.entry_type === 'story') {
@@ -119,6 +283,23 @@ async function showQueuedEntry(entryId) {
     `;
 
     close.addEventListener('click', () => dialog.close());
+
+    if (!entry.conflict &&
+        entry.sync_status === 400 &&
+        entry.sync_error === 'Project and pillar do not match.') {
+
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'secondary-button';
+        edit.textContent = 'Correct Project & Retry';
+
+        edit.addEventListener('click', () => {
+            dialog.close();
+            correctQueuedProject(entryId);
+        });
+
+        dialog.appendChild(edit);
+    }
 
     dialog.appendChild(close);
 

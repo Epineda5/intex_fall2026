@@ -62,13 +62,13 @@ function parsePhoto(raw) {
 }
 
 // Save the photo and its consent records.
-async function savePhoto(trx, entryId, photo) {
+async function savePhoto(trx, entryId, photo, index = 0) {
     if (!photo) return;
 
     const [saved] = await trx('src.photos')
         .insert({
             entry_id: entryId,
-            storage_key: `field/${entryId}.jpg`,
+            storage_key: `field/${entryId}-${index}.jpg`,
             image_data: photo.image,
             upload_status: 'uploaded',
             captured_at: new Date()
@@ -112,4 +112,35 @@ async function savePhoto(trx, entryId, photo) {
     }
 }
 
-module.exports = { parsePhoto, savePhoto };
+// Support both old single-photo entries and new multiple-photo entries.
+function parsePhotos(rawPhotos, rawPhoto) {
+
+    if (!rawPhotos) {
+        const photo = parsePhoto(rawPhoto);
+        return photo ? [photo] : [];
+    }
+
+    let photos;
+
+    try {
+        photos = JSON.parse(rawPhotos);
+    } catch {
+        throw invalid('Invalid photos data.');
+    }
+
+    if (!Array.isArray(photos) || photos.length > 3) {
+        throw invalid('A maximum of three photos is allowed.');
+    }
+
+    return photos.map(photo => {
+        const parsed = parsePhoto(JSON.stringify(photo));
+
+        if (!parsed) {
+            throw invalid('Invalid photo.');
+        }
+
+        return parsed;
+    });
+}
+
+module.exports = { parsePhoto, parsePhotos, savePhoto };

@@ -2,7 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
 const db = require('../config/db');
-const { parsePhoto, savePhoto } = require('../utils/field-upload');
+const { parsePhotos, savePhoto } = require('../utils/field-upload');
 const { requireRole } = require('../middleware/auth');
 
 // Only authorized staff can access the field app.
@@ -98,6 +98,7 @@ router.get('/sync-session', async (req, res, next) => {
             user: String(req.session.user.id),
             csrf: req.session.csrfToken,
             photo_upload_supported: photoReady && consentReady,
+            multiple_photo_upload_supported: photoReady && consentReady,
             activity_fields_supported: activityReady,
             story_consent_supported: consentReady && activityReady
         });
@@ -126,7 +127,7 @@ router.post('/submit', async (req, res, next) => {
             longitude
         } = req.body;
 
-        const photo = parsePhoto(req.body.photo);
+        const photos = parsePhotos(req.body.photos, req.body.photo);
 
         const { pillar, entry_type } = req.body;
 
@@ -298,7 +299,9 @@ router.post('/submit', async (req, res, next) => {
             });
 
             // Save the photo and consent in the same transaction.
-            await savePhoto(trx, entry_id, photo);
+            for (const [index, photo] of photos.entries()) {
+                await savePhoto(trx, entry_id, photo, index);
+            }
 
             // Record consent for submitted stories.
             if (entry_type === 'story') {
@@ -360,12 +363,11 @@ router.post('/submit', async (req, res, next) => {
             })
             .first();
 
-        const savedPhoto = photo
+        const savedPhotos = photos.length
             ? await db('src.photos')
                 .where({ entry_id })
                 .whereNotNull('image_data')
-                .first()
-            : null;
+            : [];
 
         const savedStory = entry_type === 'story'
             ? await db('src.consents')
@@ -384,11 +386,24 @@ router.post('/submit', async (req, res, next) => {
             String(savedEntry.project_id) === String(project_id)
         );
 
-        const photoSaved = !photo || Boolean(
-            savedPhoto &&
-            Buffer.isBuffer(savedPhoto.image_data) &&
-            savedPhoto.image_data.equals(photo.image)
-        );
+        const unmatchedPhotos = [...savedPhotos];
+
+        const photoSaved =
+            photos.length === 0 ||
+            (
+                savedPhotos.length === photos.length &&
+                photos.every(photo => {
+                    const index = unmatchedPhotos.findIndex(saved =>
+                        Buffer.isBuffer(saved.image_data) &&
+                        saved.image_data.equals(photo.image)
+                    );
+
+                    if (index === -1) return false;
+
+                    unmatchedPhotos.splice(index, 1);
+                    return true;
+                })
+            );
 
         const storySaved =
             entry_type !== 'story' || Boolean(savedStory);
@@ -403,7 +418,27 @@ router.post('/submit', async (req, res, next) => {
 
     } catch (err) {
 
-        next(err);
+        // Return validation errors without exposing database details.
+        if (err.status === 400) {
+            return res.status(400).json({
+                saved: false,
+                error: err.message
+            });
+        }
+
+        if (err.status === 409) {
+            return res.status(409).json({
+                saved: false,
+                error: 'Entry conflict detected.'
+            });
+        }
+
+        console.error('Field submission failed:', err.code || err.name);
+
+        return res.status(500).json({
+            saved: false,
+            error: 'Server could not save this entry. Please try again.'
+        });
 
     }
 
