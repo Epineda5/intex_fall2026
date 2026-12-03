@@ -3,6 +3,7 @@ require('dotenv').config();
 
 const fs = require('fs');
 const path = require('path');
+const tls = require('tls');
 
 const knex = require('knex')({
     client: 'pg',
@@ -17,10 +18,17 @@ const knex = require('knex')({
         ssl: process.env.DB_SSL === 'true'
             ? {
                 rejectUnauthorized: true,
+
                 ca: fs.readFileSync(
                     path.join(__dirname, 'rds-global-bundle.pem'),
                     'utf8'
-                )
+                ),
+
+                checkServerIdentity: (hostname, cert) =>
+                    tls.checkServerIdentity(
+                        process.env.DB_SSL_SERVERNAME || hostname,
+                        cert
+                    )
             }
             : false
     },

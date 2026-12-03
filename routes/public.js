@@ -1,6 +1,9 @@
 const express = require('express');
 // Imports Express.
 
+const db = require('../config/db');
+// Imports the PostgreSQL database connection.
+
 const router = express.Router();
 // Creates a router for our public website.
 
@@ -95,8 +98,13 @@ router.get('/contact', (req, res) => {
     // Preserves the selected university project ID.
 
     const allowedPartners = [
-        'donor', 'university', 'business', 'general'
-    ];
+    'general',
+    'donor',
+    'university',
+    'business',
+    'volunteer',
+    'other'
+];
     // Defines the supported partnership types.
 
     if (!allowedPartners.includes(partner)) {
@@ -124,19 +132,310 @@ router.get('/contact', (req, res) => {
 
 });
 
-router.post('/contact', (req, res) => {
+router.post('/contact', async (req, res) => {
 
-    res.status(503).render('public/contact', {
+    const data = req.body || {};
 
-        formData: req.body || {},
-        // Preserves the visitor's entered information.
+    // Normalize individual form fields.
+    const clean = value =>
+        typeof value === 'string' ? value.trim() : '';
 
-        error: 'Inquiry submission is temporarily unavailable. Please try again later.',
-        // Does not claim that the inquiry has been saved.
+    // Normalize checkbox selections into arrays.
+    const selections = value =>
+        [...new Set([].concat(value || []).map(clean))]
+            .filter(Boolean);
 
-        success: false
+    const firstName = clean(data.firstName);
+    const lastName = clean(data.lastName);
+    const email = clean(data.email).toLowerCase();
+    const partner = clean(data.partner);
+    const message = clean(data.message);
 
-    });
+    const selectedPillars = selections(data.pillars);
+    const selectedSupport = selections(data.supportTypes);
+
+    const allowedPartners = [
+        'general',
+        'donor',
+        'university',
+        'business',
+        'volunteer',
+        'other'
+    ];
+
+    const allowedPillars = [
+        'education',
+        'water-shelter',
+        'job-creation'
+    ];
+
+    const allowedSupport = [
+        'financial',
+        'expertise',
+        'resources',
+        'research'
+    ];
+
+    const allowedGivingRanges = [
+        'Under $100',
+        '$100–$499',
+        '$500–$999',
+        '$1,000+',
+        'Prefer to discuss'
+    ];
+
+    const givingRange = clean(data.givingRange);
+
+    // Redisplay the form when validation fails.
+    const invalid = error => {
+        return res.status(400).render('public/contact', {
+            formData: data,
+            error: error,
+            success: false
+        });
+    };
+
+    // Validate required information.
+    if (!firstName || !lastName || !email || !message) {
+        return invalid('Please complete all required fields.');
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return invalid('Please enter a valid email address.');
+    }
+
+    if (!allowedPartners.includes(partner)) {
+        return invalid('Please select a valid inquiry type.');
+    }
+
+    if (data.consent !== 'yes') {
+        return invalid('Please accept the privacy policy.');
+    }
+
+    if (selectedPillars.some(
+        code => !allowedPillars.includes(code)
+    )) {
+        return invalid('Invalid pillar selection.');
+    }
+
+    if (selectedSupport.some(
+        code => !allowedSupport.includes(code)
+    )) {
+        return invalid('Invalid support type selection.');
+    }
+
+    if (givingRange &&
+        !allowedGivingRanges.includes(givingRange)) {
+        return invalid('Invalid giving range.');
+    }
+
+    // Validate database column lengths.
+    const limitedFields = [
+        [firstName, 80],
+        [lastName, 80],
+        [email, 254],
+        [clean(data.phone), 40],
+        [clean(data.organization), 150],
+        [clean(data.country), 100],
+        [clean(data.state), 100],
+        [clean(data.role), 150],
+        [clean(data.interest), 150],
+        [clean(data.sourcePage), 255],
+        [clean(data.university), 150],
+        [clean(data.academicProgram), 150],
+        [message, 10000]
+    ];
+
+    if (limitedFields.some(
+        ([value, max]) => value.length > max
+    )) {
+        return invalid('One or more fields are too long.');
+    }
+
+    const projectId = clean(data.projectId);
+
+    if (projectId && !/^-?\d{1,19}$/.test(projectId)) {
+        return invalid('Invalid university project.');
+    }
+
+    try {
+
+        await db.transaction(async trx => {
+
+            // 1. Find or create the contact.
+            // The unique email index prevents duplicates.
+
+            const insertedContacts = await trx
+                .withSchema('src')
+                .table('contacts')
+                .insert({
+                    first_name: firstName,
+                    last_name: lastName,
+                    email: email,
+                    phone: clean(data.phone) || null,
+                    organization: clean(data.organization) || null,
+                    contact_type: partner,
+                    country: clean(data.country) || null,
+                    state_province: clean(data.state) || null,
+                    organization_role: clean(data.role) || null
+                })
+                .onConflict(
+                    trx.raw('(LOWER(TRIM(email)))')
+                )
+                .ignore()
+                .returning('contact_id');
+
+            let contact = insertedContacts[0];
+
+            // Reuse the existing contact if the email exists.
+
+            if (!contact) {
+                contact = await trx
+                    .withSchema('src')
+                    .table('contacts')
+                    .select('contact_id')
+                    .whereRaw(
+                        'LOWER(TRIM(email)) = ?',
+                        [email]
+                    )
+                    .first();
+            }
+
+            if (!contact) {
+                throw new Error('Contact could not be resolved.');
+            }
+
+            // 2. Validate the selected university project.
+
+            if (projectId) {
+
+                const project = await trx
+                    .withSchema('src')
+                    .table('university_projects')
+                    .where('university_project_id', projectId)
+                    .first();
+
+                if (!project) {
+                    const error = new Error('Invalid university project.');
+                    error.validation = true;
+                    throw error;
+                }
+            }
+
+            // 3. Create the inquiry.
+
+            const [inquiry] = await trx
+                .withSchema('src')
+                .table('inquiries')
+                .insert({
+                    contact_id: contact.contact_id,
+                    subject: `${partner} inquiry`,
+                    message: message,
+                    category: partner,
+                    status: 'new',
+                    received_at: trx.fn.now(),
+
+                    interest: clean(data.interest) || null,
+                    source_page: clean(data.sourcePage) || null,
+
+                    represents_organization:
+                        data.representOrganization === 'yes',
+
+                    university:
+                        clean(data.university) || null,
+
+                    academic_program:
+                        clean(data.academicProgram) || null,
+
+                    giving_range: givingRange || null,
+
+                    privacy_accepted: true,
+
+                    newsletter_opt_in:
+                        data.newsletter === 'yes',
+
+                    university_project_id:
+                        projectId || null
+                })
+                .returning('inquiry_id');
+
+            // 4. Save selected pillars.
+
+            if (selectedPillars.length > 0) {
+
+                const pillars = await trx
+                    .withSchema('src')
+                    .table('pillars')
+                    .select('pillar_id')
+                    .whereIn('code', selectedPillars);
+
+                if (pillars.length !== selectedPillars.length) {
+                    throw new Error('Pillar configuration mismatch.');
+                }
+
+                await trx
+                    .withSchema('src')
+                    .table('inquiry_pillars')
+                    .insert(pillars.map(pillar => ({
+                        inquiry_id: inquiry.inquiry_id,
+                        pillar_id: pillar.pillar_id
+                    })));
+            }
+
+            // 5. Save selected support types.
+
+            if (selectedSupport.length > 0) {
+
+                const supportTypes = await trx
+                    .withSchema('src')
+                    .table('support_types')
+                    .select('support_type_id')
+                    .whereIn('code', selectedSupport);
+
+                if (supportTypes.length !== selectedSupport.length) {
+                    throw new Error('Support configuration mismatch.');
+                }
+
+                await trx
+                    .withSchema('src')
+                    .table('inquiry_support_types')
+                    .insert(supportTypes.map(support => ({
+                        inquiry_id: inquiry.inquiry_id,
+                        support_type_id: support.support_type_id
+                    })));
+            }
+
+        });
+
+        // The transaction has successfully committed.
+
+        return res.render('public/contact', {
+            formData: {},
+            error: null,
+            success: true
+        });
+
+    } catch (error) {
+
+        if (error.validation) {
+            return invalid(error.message);
+        }
+
+        // Log diagnostic information without logging form data.
+
+        console.error('Inquiry submission failed:', {
+            code: error.code,
+            constraint: error.constraint,
+            table: error.table
+        });
+
+        return res.status(503).render('public/contact', {
+            formData: data,
+            error: 'Inquiry submission is temporarily unavailable. Please try again later.',
+            success: false
+        });
+
+    }
 
 });
 
