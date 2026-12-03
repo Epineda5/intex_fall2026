@@ -1,4 +1,4 @@
-const CACHE_NAME = 'srca-field-v11';
+const CACHE_NAME = 'srca-field-v12';
 
 const STATIC_FILES = [
     '/field/field.css',

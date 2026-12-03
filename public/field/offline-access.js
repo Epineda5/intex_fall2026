@@ -108,7 +108,7 @@ async function prepareOfflineAccess() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport"
-      content="width=device-width, initial-scale=1">
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>SRCA Offline Field App</title>
 <link rel="stylesheet" href="/field/field.css">
 <script src="/field/offline-db.js" defer></script>
