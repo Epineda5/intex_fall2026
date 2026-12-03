@@ -127,6 +127,7 @@
                                             <th>Metric</th>
                                             <th>Value</th>
                                             <th>Unit</th>
+                                            <th>Public Adjustment</th>
                                         </tr>
                                     </thead>
 
@@ -137,6 +138,7 @@
                                                 <td><%= metric.name %></td>
                                                 <td><%= metric.value %></td>
                                                 <td><%= metric.unit %></td>
+                                                <td><%= metric.impact_adjustment ?? '—' %></td>
                                             </tr>
                                         <% }); %>
 
@@ -210,6 +212,54 @@
                                             placeholder="Optional approval notes or reason for rejection"></textarea>
 
                                     </div>
+
+                                    <% if (entry.is_demo) { %>
+
+                                        <p>
+                                            <strong>Demo project:</strong>
+                                            This submission will not contribute to
+                                            public impact statistics.
+                                        </p>
+
+                                    <% } else { %>
+
+                                        <% entry.metrics.forEach(metric => { %>
+
+                                            <% if ([
+                                                'Children supported',
+                                                'WASH stations',
+                                                'Local employees'
+                                            ].includes(metric.name)) { %>
+
+                                                <div class="form-group">
+
+                                                    <label for="adjustment_<%= metric.metric_value_id %>">
+                                                        Public Impact Adjustment:
+                                                        <%= metric.name %>
+                                                    </label>
+
+                                                    <input
+                                                        type="number"
+                                                        id="adjustment_<%= metric.metric_value_id %>"
+                                                        name="adjustment_<%= metric.metric_value_id %>"
+                                                        step="1"
+                                                        placeholder="No adjustment">
+
+                                                    <small>
+                                                        Enter only the verified net change
+                                                        not already included in public totals.
+                                                        Leave blank if this report does not
+                                                        change the official figures.
+                                                        Explain any adjustment in Reviewer Notes.
+                                                    </small>
+
+                                                </div>
+
+                                            <% } %>
+
+                                        <% }); %>
+
+                                    <% } %>
 
                                     <button
                                         type="submit"

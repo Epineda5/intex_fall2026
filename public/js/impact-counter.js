@@ -19,8 +19,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const original = counter.textContent.trim();
 
-        // Support regular numbers, dollar signs, commas, and plus signs.
-        const match = original.match(/^(\$?)([\d,]+)(\+?)$/);
+        // Support numbers, currency, estimates, commas, and plus signs.
+        const match = original.match(/^([$~]?)([\d,]+)(\+?)$/);
 
         if (!match) return;
 

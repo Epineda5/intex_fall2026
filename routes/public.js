@@ -4,6 +4,7 @@ const { getPublishedContent } = require('../utils/website-content');
 const { getPublicStories } = require('../utils/public-stories');
 const { sendEmail } = require('../utils/email');
 const { rateLimit } = require('express-rate-limit');
+const { getImpactStats } = require('../utils/impact-stats');
 
 const router = express.Router();
 // Creates a router for our public website.
@@ -39,8 +40,22 @@ function renderManagedPage(slug, template) {
         try {
             const content = await getPublishedContent(slug);
 
+            const impactPages = [
+                'home',
+                'impact-map',
+                'donors',
+                'education',
+                'water-shelter',
+                'job-creation'
+            ];
+
+            const impactStats = impactPages.includes(template)
+                ? await getImpactStats()
+                : null;
+
             res.render('public/' + template, {
-                content
+                content,
+                impactStats
             });
         } catch (err) {
             next(err);

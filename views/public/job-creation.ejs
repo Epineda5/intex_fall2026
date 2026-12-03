@@ -64,14 +64,15 @@
 
                     <div>
 
-                        <strong>110</strong>
+                        <strong><%= impactStats.employees.isEstimate ? '~' : '' %><%= impactStats.employees.value %></strong>
                         <!-- Animated by the shared impact counter. -->
 
                         <h3><%= content.contentField4 %></h3>
 
                         <small>
-                            Reported by Solomon Rise & Care,
-                            November 2026.
+                            <%= impactStats.employees.isEstimate ? 'Estimated' : 'Reported' %>
+                            by Solomon Rise & Care,
+                            <%= impactStats.employees.asOfDate %>.
                         </small>
 
                     </div>
