@@ -152,6 +152,10 @@
 
         <input type="hidden" name="task"
                value="<%= task %>">
+        
+        <input type="hidden"
+                name="approval_token"
+                value="<%= typeof approvalToken !== 'undefined' ? approvalToken : '' %>">
 
         <div class="form-group">
             <label>Review and Edit AI Result</label>

@@ -1,0 +1,280 @@
+{
+    "testedAt": "2026-12-03T03:04:55.222Z",
+    "totalTests": 30,
+    "passed": 29,
+    "failed": 1,
+    "apiErrors": 0,
+    "accuracy": "96.67%",
+    "results": [
+        {
+            "inquiry": "I would like to donate money for school supplies.",
+            "expectedType": "donor",
+            "expectedCategory": "education",
+            "actualType": "donor",
+            "actualCategory": "education",
+            "passed": true,
+            "response": "Contact Type: donor\nCategory: education\nClassification Reason: The inquiry is about contributing funds specifically designated for school supplies, which indicates philanthropic financial support directed toward an educational cause.\nRecommended Next Step: Provide the donor with information on how to securely contribute funds, outline the specific school supply initiatives their donation will support, and thank them for their generosity."
+        },
+        {
+            "inquiry": "Can I contribute toward clean drinking water?",
+            "expectedType": "donor",
+            "expectedCategory": "basic human needs",
+            "actualType": "donor",
+            "actualCategory": "basic human needs",
+            "passed": true,
+            "response": "Contact Type: donor\nCategory: basic human needs\nClassification Reason: The user is asking about contributing financially or otherwise toward clean drinking water, which falls under donor relations and addresses a fundamental human need.\nRecommended Next Step: Provide the user with information on current clean drinking water projects and instructions on how to make a donation to support this cause."
+        },
+        {
+            "inquiry": "I want to fund equipment for local entrepreneurs.",
+            "expectedType": "donor",
+            "expectedCategory": "job creation",
+            "actualType": "donor",
+            "actualCategory": "job creation",
+            "passed": true,
+            "response": "Contact Type: donor\nCategory: job creation\nClassification Reason: The user is expressing a desire to fund equipment, which indicates financial support (donor) specifically aimed at supporting local entrepreneurs and small business development (job creation).\nRecommended Next Step: Provide the donor with information on SRCA's current job creation and entrepreneurship initiatives, outline specific equipment funding opportunities or packages, and schedule a follow-up call to discuss contribution methods."
+        },
+        {
+            "inquiry": "How can I make a monthly financial donation?",
+            "expectedType": "donor",
+            "expectedCategory": "general",
+            "actualType": "donor",
+            "actualCategory": "general",
+            "passed": true,
+            "response": "Contact Type: donor\nCategory: general\nClassification Reason: The inquiry is specifically asking about how to make a financial contribution on a monthly basis, which indicates the sender is a prospective or current financial supporter.\nRecommended Next Step: Send the donor information regarding the available monthly giving channels, set up a recurring payment link, and provide a brief update on how monthly contributions impact SRCA programs."
+        },
+        {
+            "inquiry": "I would like to sponsor classroom construction.",
+            "expectedType": "donor",
+            "expectedCategory": "education",
+            "actualType": "donor",
+            "actualCategory": "education",
+            "passed": true,
+            "response": "Contact Type: donor\nCategory: education\nClassification Reason: The inquiry expresses a desire to sponsor classroom construction, which is a philanthropic financial contribution supporting educational infrastructure.\nRecommended Next Step: Forward the inquiry to the fundraising or donor relations team to provide information on sponsorship levels, project costs, and formal agreements for classroom construction."
+        },
+        {
+            "inquiry": "Our company wants to provide water filtration systems through a partnership.",
+            "expectedType": "partner",
+            "expectedCategory": "basic human needs",
+            "actualType": "partner",
+            "actualCategory": "basic human needs",
+            "passed": true,
+            "response": "Contact Type: partner\nCategory: basic human needs\nClassification Reason: The inquiry is from a company offering to provide water filtration systems through a partnership, which falls under corporate partnering and addresses the fundamental human need for clean water.\nRecommended Next Step: Respond to the company to schedule a partnership discussion regarding logistics, installation, and maintenance of the water filtration systems in the targeted communities."
+        },
+        {
+            "inquiry": "Our business wants to partner with local entrepreneurs.",
+            "expectedType": "partner",
+            "expectedCategory": "job creation",
+            "actualType": "partner",
+            "actualCategory": "job creation",
+            "passed": true,
+            "response": "Contact Type: partner\nCategory: job creation\nClassification Reason: The inquiry is from a business looking to collaborate and partner with local entrepreneurs, which aligns with SRCA's economic empowerment and job creation initiatives.\nRecommended Next Step: Reach out to the business representative to discuss potential collaboration frameworks, mentorship opportunities, or joint initiatives to support local entrepreneurs."
+        },
+        {
+            "inquiry": "Our organization wants to collaborate on teacher training.",
+            "expectedType": "partner",
+            "expectedCategory": "education",
+            "actualType": "partner",
+            "actualCategory": "education",
+            "passed": true,
+            "response": "Contact Type: partner\nCategory: education\nClassification Reason: The inquiry is from another organization expressing a desire to collaborate on teacher training, which aligns with partnership and educational development.\nRecommended Next Step: Forward the message to the Programs Director or Partnership Coordinator to schedule an introductory meeting and discuss potential collaboration frameworks for teacher training."
+        },
+        {
+            "inquiry": "Our construction company wants to partner on housing projects.",
+            "expectedType": "partner",
+            "expectedCategory": "basic human needs",
+            "actualType": "partner",
+            "actualCategory": "basic human needs",
+            "passed": true,
+            "response": "Contact Type: partner\nCategory: basic human needs\nClassification Reason: The inquiry is from a construction company looking to collaborate on housing projects, which falls under corporate partnering and addresses housing as a basic human need.\nRecommended Next Step: Forward the inquiry to the partnerships and housing project management team to schedule an introductory meeting and discuss potential collaboration models."
+        },
+        {
+            "inquiry": "Our organization wants to establish a general partnership.",
+            "expectedType": "partner",
+            "expectedCategory": "general",
+            "actualType": "partner",
+            "actualCategory": "general",
+            "passed": true,
+            "response": "Contact Type: partner\nCategory: general\nClassification Reason: The inquiry explicitly states a desire to \"establish a general partnership\" on behalf of an organization, indicating a partnership inquiry rather than an individual donation, volunteering, or specific programmatic need.\nRecommended Next Step: Forward the inquiry to the Partnerships Coordinator to schedule an introductory meeting and discuss mutual goals for collaboration."
+        },
+        {
+            "inquiry": "I would like to volunteer as a teacher.",
+            "expectedType": "volunteer",
+            "expectedCategory": "education",
+            "actualType": "volunteer",
+            "actualCategory": "education",
+            "passed": true,
+            "response": "Contact Type: volunteer\nCategory: education\nClassification Reason: The inquiry explicitly states a desire to \"volunteer as a teacher,\" which directly aligns with educational support activities.\nRecommended Next Step: Provide the volunteer application form and connect the applicant with the education program coordinator to discuss current teaching opportunities."
+        },
+        {
+            "inquiry": "Can I volunteer to help build shelters?",
+            "expectedType": "volunteer",
+            "expectedCategory": "basic human needs",
+            "actualType": "volunteer",
+            "actualCategory": "basic human needs",
+            "passed": true,
+            "response": "Contact Type: volunteer\nCategory: basic human needs\nClassification Reason: The inquiry explicitly asks about volunteering to help build shelters, which falls under volunteer work for addressing basic human needs (housing/shelter).\nRecommended Next Step: Provide information on current shelter-building volunteer opportunities, registration requirements, and schedules, and connect them with the project coordinator."
+        },
+        {
+            "inquiry": "I want to volunteer as a business mentor.",
+            "expectedType": "volunteer",
+            "expectedCategory": "job creation",
+            "actualType": "volunteer",
+            "actualCategory": "job creation",
+            "passed": true,
+            "response": "Contact Type: volunteer\nCategory: job creation\nClassification Reason: The inquiry explicitly states the user wants to volunteer, and mentoring for businesses directly aligns with the job creation and economic empowerment mission of the organization.\nRecommended Next Step: Acknowledge the offer to volunteer, provide information on the business mentoring program, and invite them to an introductory meeting or application process."
+        },
+        {
+            "inquiry": "How can I volunteer with your organization?",
+            "expectedType": "volunteer",
+            "expectedCategory": "general",
+            "actualType": "volunteer",
+            "actualCategory": "general",
+            "passed": true,
+            "response": "Contact Type: volunteer\nCategory: general\nClassification Reason: The inquiry explicitly asks about opportunities to volunteer with the organization.\nRecommended Next Step: Provide information on current volunteer opportunities, application requirements, and direct them to the volunteer coordinator or application form."
+        },
+        {
+            "inquiry": "I can volunteer to help install water tanks.",
+            "expectedType": "volunteer",
+            "expectedCategory": "basic human needs",
+            "actualType": "volunteer",
+            "actualCategory": "basic human needs",
+            "passed": true,
+            "response": "Contact Type: volunteer\nCategory: basic human needs\nClassification Reason: The inquiry explicitly states an offer to volunteer personal time and labor for installing water tanks, which addresses a fundamental infrastructure need for clean water.\nRecommended Next Step: Acknowledge the volunteer offer, collect their contact details and availability, and connect them with the SRCA operations team managing water and sanitation projects."
+        },
+        {
+            "inquiry": "Our university team wants to apply for a student project.",
+            "expectedType": "university",
+            "expectedCategory": "university",
+            "actualType": "university",
+            "actualCategory": "university",
+            "passed": true,
+            "response": "Contact Type: university\nCategory: university\nClassification Reason: The inquiry is initiated by a university team inquiring about applying for a student project.\nRecommended Next Step: Reply with information regarding university partnerships, guidelines for student projects, and setup a meeting to discuss potential collaboration areas."
+        },
+        {
+            "inquiry": "Where can our university submit a project proposal?",
+            "expectedType": "university",
+            "expectedCategory": "university",
+            "actualType": "university",
+            "actualCategory": "university",
+            "passed": true,
+            "response": "Contact Type: university\nCategory: university\nClassification Reason: The inquiry is specifically coming from a university asking where to submit a project proposal.\nRecommended Next Step: Provide the correct email address or submission portal for academic and institutional project proposals, along with guidelines for submission."
+        },
+        {
+            "inquiry": "What are the requirements for university applications?",
+            "expectedType": "university",
+            "expectedCategory": "university",
+            "actualType": "university",
+            "actualCategory": "university",
+            "passed": true,
+            "response": "Contact Type: university\nCategory: university\nClassification Reason: The inquiry specifically asks about requirements for university applications, which aligns directly with the university contact type and category.\nRecommended Next Step: Provide a detailed checklist and guide on the university application process and requirements offered or supported by SRCA."
+        },
+        {
+            "inquiry": "Our university research team wants to participate in the student program.",
+            "expectedType": "university",
+            "expectedCategory": "university",
+            "actualType": "university",
+            "actualCategory": "university",
+            "passed": true,
+            "response": "Contact Type: university\nCategory: university\nClassification Reason: The inquiry comes from a university research team looking to participate in the student program, which directly aligns with academic and institutional relations.\nRecommended Next Step: Forward the inquiry to the student program coordinator to discuss potential research collaboration and student participation details."
+        },
+        {
+            "inquiry": "When is the university project application deadline?",
+            "expectedType": "university",
+            "expectedCategory": "university",
+            "actualType": "university",
+            "actualCategory": "university",
+            "passed": true,
+            "response": "Contact Type: university\nCategory: university\nClassification Reason: The inquiry specifically asks about a \"university project application deadline,\" indicating it is related to academic or higher education institutional matters.\nRecommended Next Step: Provide the specific application deadline dates for the university project and direct the inquirer to the relevant application portal or guidelines."
+        },
+        {
+            "inquiry": "Where is your organization located?",
+            "expectedType": "general",
+            "expectedCategory": "general",
+            "actualType": "general",
+            "actualCategory": "general",
+            "passed": true,
+            "response": "Contact Type: general\nCategory: general\nClassification Reason: The inquiry is a basic question about the organization's location, which does not fit into specific operational categories like education, basic human needs, job creation, or university partnerships.\nRecommended Next Step: Provide the physical address and contact details of the Solomon Rise & Care Association office, along with directions if applicable."
+        },
+        {
+            "inquiry": "What educational programs do you offer?",
+            "expectedType": "general",
+            "expectedCategory": "education",
+            "actualType": "general",
+            "actualCategory": "education",
+            "passed": true,
+            "response": "Contact Type: general\nCategory: education\nClassification Reason: The inquiry is asking a general question about the educational programs offered by the organization, without specifying a role as a donor, partner, volunteer, or university representative.\nRecommended Next Step: Provide a detailed overview of the current educational programs and initiatives offered by Solomon Rise & Care Association, and invite further questions or engagement."
+        },
+        {
+            "inquiry": "How do your clean water programs work?",
+            "expectedType": "general",
+            "expectedCategory": "basic human needs",
+            "actualType": "general",
+            "actualCategory": "basic human needs",
+            "passed": true,
+            "response": "Contact Type: general\nCategory: basic human needs\nClassification Reason: The inquiry asks about the operation of clean water programs, which falls directly under basic human needs and comes from a general public or informational query.\nRecommended Next Step: Provide an overview of the clean water program initiatives, including their objectives, methodology, and how community members or supporters can engage with or support these projects."
+        },
+        {
+            "inquiry": "What businesses have you helped establish?",
+            "expectedType": "general",
+            "expectedCategory": "job creation",
+            "actualType": "general",
+            "actualCategory": "job creation",
+            "passed": true,
+            "response": "Contact Type: general\nCategory: job creation\nClassification Reason: The inquiry asks about the businesses SRCA has helped establish, which relates to economic empowerment, entrepreneurship, and job creation efforts.\nRecommended Next Step: Provide examples of small businesses or micro-enterprises supported by SRCA, along with information on how individuals can access business development support or partner with this initiative."
+        },
+        {
+            "inquiry": "Where can I read your annual reports?",
+            "expectedType": "general",
+            "expectedCategory": "general",
+            "actualType": "general",
+            "actualCategory": "general",
+            "passed": true,
+            "response": "Contact Type: general\nCategory: general\nClassification Reason: The inquiry is asking a general question about accessing organizational documents (annual reports) rather than asking about volunteering, donating, partnering, higher education, or specific humanitarian needs.\nRecommended Next Step: Provide a direct link to the annual reports page on the SRCA website or attach the most recent reports in a reply."
+        },
+        {
+            "inquiry": "Buy discounted advertising from our marketing agency.",
+            "expectedType": "other",
+            "expectedCategory": "general",
+            "actualType": "other",
+            "actualCategory": "general",
+            "passed": true,
+            "response": "Contact Type: other\nCategory: general\nClassification Reason: The inquiry is a commercial sales pitch offering discounted advertising services from a marketing agency, which does not align with the core mission areas of SRCA (such as donations, partnerships, volunteering, university relations, education, basic human needs, or job creation).\nRecommended Next Step: Archive the message or politely decline the offer, as it is a commercial solicitation rather than a relevant inquiry for the nonprofit."
+        },
+        {
+            "inquiry": "This is an automated promotional message.",
+            "expectedType": "other",
+            "expectedCategory": "general",
+            "actualType": "other",
+            "actualCategory": "general",
+            "passed": true,
+            "response": "Contact Type: other\nCategory: general\nClassification Reason: The message is an automated promotional message and does not contain any specific inquiry related to donations, partnerships, volunteering, university programs, education, basic human needs, or job creation.\nRecommended Next Step: Archive or delete the message as it is spam/promotional content."
+        },
+        {
+            "inquiry": "Please remove our company from your mailing list.",
+            "expectedType": "other",
+            "expectedCategory": "general",
+            "actualType": "general",
+            "actualCategory": "general",
+            "passed": false,
+            "response": "Contact Type: general\nCategory: general\nClassification Reason: The inquiry is a simple request to be removed from a mailing list, which does not fit into specific program categories like education, basic needs, job creation, or university, nor does it indicate a specific active stakeholder role like donor, partner, or volunteer.\nRecommended Next Step: Promptly process the request to remove the company from the mailing list to respect their preference, and send a brief confirmation email if necessary."
+        },
+        {
+            "inquiry": "We are selling website hosting packages.",
+            "expectedType": "other",
+            "expectedCategory": "general",
+            "actualType": "other",
+            "actualCategory": "general",
+            "passed": true,
+            "response": "Contact Type: other\nCategory: general\nClassification Reason: The inquiry is a commercial sales pitch offering website hosting packages, which is unrelated to SRCA's core nonprofit programs (education, basic human needs, job creation, or university) or stakeholder relations (donors, partners, volunteers).\nRecommended Next Step: Archive the message or send a polite standard response declining the commercial offer."
+        },
+        {
+            "inquiry": "This message was sent to the wrong organization.",
+            "expectedType": "other",
+            "expectedCategory": "general",
+            "actualType": "other",
+            "actualCategory": "general",
+            "passed": true,
+            "response": "Contact Type: other\nCategory: general\nClassification Reason: The sender explicitly stated that the message was sent to the wrong organization, indicating it is a misdirected message unrelated to the specific operations of the Solomon Rise & Care Association.\nRecommended Next Step: Send a polite automated reply acknowledging the misdirection and wishing them success in finding the correct organization."
+        }
+    ]
+}
