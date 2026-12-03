@@ -1,3 +1,4 @@
+// Administrative routes for CRM, field reviews, website content, university projects, consent, AI and staff management.
 const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
@@ -8,6 +9,7 @@ const { generateAIResponse } = require('../utils/gemini');
 const bcrypt = require('bcryptjs');
 const { sendEmail } = require('../utils/email');
 
+// Keep accepted inquiry statuses in one place for validation and filtering.
 const statuses = [
     'new',
     'contacted',
@@ -16,6 +18,7 @@ const statuses = [
     'closed'
 ];
 
+// Use a shared list of contact types across CRM forms.
 const contactTypes = [
     'donor',
     'partner',
@@ -25,6 +28,7 @@ const contactTypes = [
     'other'
 ];
 
+// Limit inquiry categories to the supported organizational areas.
 const categories = [
     'education',
     'basic human needs',
@@ -33,27 +37,33 @@ const categories = [
     'general'
 ];
 
+// Separate editing permissions from administrator-only operations.
 const canEdit = requireRole('admin', 'editor');
 const adminOnly = requireRole('admin');
 
+// Use the src schema consistently when accessing application tables.
 function table(name) {
     return db.withSchema('src').table(name);
 }
 
+// Normalize optional form values before validating or saving them.
 function clean(value) {
     return String(value || '').trim();
 }
 
+// Format dates consistently for administrative templates.
 function dateLabel(value) {
     return value
         ? new Date(value).toLocaleDateString('en-US')
         : '—';
 }
 
+// Check numeric record identifiers before querying the database.
 function validId(value) {
     return /^-?\d+$/.test(String(value));
 }
 
+// Validate the session user identifier before associating actions with staff.
 function staffId(req) {
     const id = req.session.user.id;
 
@@ -61,6 +71,7 @@ function staffId(req) {
         .test(String(id)) ? id : null;
 }
 
+// Calculate the response deadline by skipping weekend days.
 function fiveBusinessDays() {
     const date = new Date();
     let days = 0;
@@ -77,12 +88,13 @@ function fiveBusinessDays() {
     return date;
 }
 
+// Find open inquiries past their deadline that have no recorded sent reply.
 function overdue(query) {
     return query
         .whereNot('i.status', 'closed')
         .whereNotNull('i.due_at')
         .where('i.due_at', '<', new Date())
-        .whereNotExists(function () {
+        .whereNotExists(function() {
             this.select(db.raw('1'))
                 .from('src.inquiry_messages as m')
                 .whereRaw('m.inquiry_id = i.inquiry_id')
@@ -92,6 +104,7 @@ function overdue(query) {
         });
 }
 
+// Join contact and owner details so inquiry views can reuse the same query.
 function inquiryQuery() {
     return db('src.inquiries as i')
         .join(
@@ -115,13 +128,14 @@ function inquiryQuery() {
         );
 }
 
+// Apply optional filters to the shared inquiry query for consistent CRM results.
 function filteredInquiries(filters) {
     const query = inquiryQuery();
 
     if (filters.search) {
         const search = `%${filters.search}%`;
 
-        query.where(function () {
+        query.where(function() {
             this.whereILike('c.first_name', search)
                 .orWhereILike('c.last_name', search)
                 .orWhereRaw("CONCAT_WS(' ', c.first_name, c.last_name) ILIKE ?", [search])
@@ -156,6 +170,7 @@ function filteredInquiries(filters) {
     return query;
 }
 
+// Record staff actions and related record identifiers for accountability.
 async function audit(req, action, entity, id, details) {
     await table('audit_logs').insert({
         user_id: staffId(req),
@@ -194,6 +209,7 @@ router.use((req, res, next) => {
 
 // ADMIN DASHBOARD
 
+// Load independent dashboard metrics together to reduce sequential database waits.
 router.get('/', async (req, res) => {
     try {
         const [
@@ -306,6 +322,7 @@ router.get('/', async (req, res) => {
 
 // CRM MAIN PAGE
 
+// Build the CRM view using search filters, staff choices and status counts.
 router.get('/crm', async (req, res) => {
     const filters = {
         search: clean(req.query.search),
@@ -324,7 +341,7 @@ router.get('/crm', async (req, res) => {
         if (filters.search) {
             const search = `%${filters.search}%`;
 
-            contactsQuery.where(function () {
+            contactsQuery.where(function() {
                 this.whereILike('first_name', search)
                     .orWhereILike('last_name', search)
                     .orWhereRaw("CONCAT_WS(' ', first_name, last_name) ILIKE ?", [search])
@@ -387,6 +404,7 @@ router.get('/crm', async (req, res) => {
 
 // CREATE CONTACT
 
+// Validate contact details and reuse an existing email record to avoid duplicates.
 router.post('/crm/contacts', canEdit, async (req, res) => {
     const contact = {
         first_name: clean(req.body.first_name),
@@ -438,6 +456,7 @@ router.post('/crm/contacts', canEdit, async (req, res) => {
 
 // CONTACT DETAILS
 
+// Load the contact alongside related inquiries and communication history.
 router.get('/crm/contacts/:id', async (req, res) => {
     if (!validId(req.params.id)) {
         return res.status(400).send('Invalid contact ID.');
@@ -493,180 +512,184 @@ router.get('/crm/contacts/:id', async (req, res) => {
 
 // UPDATE CONTACT
 
+// Validate edits and prevent another contact from using the same email address.
 router.post('/crm/contacts/:id/update', canEdit,
     async (req, res) => {
 
-    if (!validId(req.params.id)) {
-        return res.status(400).send('Invalid contact ID.');
-    }
-
-    const contact = {
-        first_name: clean(req.body.first_name),
-        last_name: clean(req.body.last_name),
-        email: clean(req.body.email).toLowerCase(),
-        phone: clean(req.body.phone) || null,
-        organization: clean(req.body.organization) || null,
-        contact_type: clean(req.body.contact_type)
-    };
-
-    if (!contact.first_name ||
-        !contact.last_name ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email) ||
-        !contactTypes.includes(contact.contact_type)) {
-        return res.status(400).send('Invalid contact information.');
-    }
-
-    try {
-        const duplicate = await table('contacts')
-            .whereRaw('LOWER(email) = ?', [contact.email])
-            .whereNot('contact_id', req.params.id)
-            .first();
-
-        if (duplicate) {
-            return res.status(409).send(
-                'Another contact already uses this email.'
-            );
+        if (!validId(req.params.id)) {
+            return res.status(400).send('Invalid contact ID.');
         }
 
-        const updated = await table('contacts')
-            .where('contact_id', req.params.id)
-            .update(contact);
+        const contact = {
+            first_name: clean(req.body.first_name),
+            last_name: clean(req.body.last_name),
+            email: clean(req.body.email).toLowerCase(),
+            phone: clean(req.body.phone) || null,
+            organization: clean(req.body.organization) || null,
+            contact_type: clean(req.body.contact_type)
+        };
 
-        if (!updated) {
-            return res.status(404).send('Contact not found.');
+        if (!contact.first_name ||
+            !contact.last_name ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email) ||
+            !contactTypes.includes(contact.contact_type)) {
+            return res.status(400).send('Invalid contact information.');
         }
 
-        await audit(req, 'update', 'contact', req.params.id);
+        try {
+            const duplicate = await table('contacts')
+                .whereRaw('LOWER(email) = ?', [contact.email])
+                .whereNot('contact_id', req.params.id)
+                .first();
 
-        res.redirect(`/admin/crm/contacts/${req.params.id}`);
+            if (duplicate) {
+                return res.status(409).send(
+                    'Another contact already uses this email.'
+                );
+            }
 
-    } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Unable to update contact.');
-    }
-});
+            const updated = await table('contacts')
+                .where('contact_id', req.params.id)
+                .update(contact);
+
+            if (!updated) {
+                return res.status(404).send('Contact not found.');
+            }
+
+            await audit(req, 'update', 'contact', req.params.id);
+
+            res.redirect(`/admin/crm/contacts/${req.params.id}`);
+
+        } catch (err) {
+            console.error(err.message);
+            res.status(500).send('Unable to update contact.');
+        }
+    });
 
 // CREATE INQUIRY
 
+// Create an inquiry linked to an existing contact with a business-day deadline.
 router.post('/crm/contacts/:id/inquiries', canEdit,
     async (req, res) => {
 
-    if (!validId(req.params.id)) {
-        return res.status(400).send('Invalid contact ID.');
-    }
+        if (!validId(req.params.id)) {
+            return res.status(400).send('Invalid contact ID.');
+        }
 
-    const subject = clean(req.body.subject);
-    const message = clean(req.body.message);
-    const category = clean(req.body.category);
+        const subject = clean(req.body.subject);
+        const message = clean(req.body.message);
+        const category = clean(req.body.category);
 
-    if (!subject || !message ||
-        !categories.includes(category)) {
-        return res.status(400).send('Invalid inquiry information.');
-    }
+        if (!subject || !message ||
+            !categories.includes(category)) {
+            return res.status(400).send('Invalid inquiry information.');
+        }
 
-    try {
-        const [inquiry] = await table('inquiries')
-            .insert({
-                contact_id: req.params.id,
-                subject,
-                message,
-                category,
-                status: 'new',
-                received_at: new Date(),
-                due_at: fiveBusinessDays(),
-                assigned_to: null
-            })
-            .returning('inquiry_id');
+        try {
+            const [inquiry] = await table('inquiries')
+                .insert({
+                    contact_id: req.params.id,
+                    subject,
+                    message,
+                    category,
+                    status: 'new',
+                    received_at: new Date(),
+                    due_at: fiveBusinessDays(),
+                    assigned_to: null
+                })
+                .returning('inquiry_id');
 
-        await audit(
-            req,
-            'create',
-            'inquiry',
-            inquiry.inquiry_id
-        );
+            await audit(
+                req,
+                'create',
+                'inquiry',
+                inquiry.inquiry_id
+            );
 
-        res.redirect(`/admin/crm/contacts/${req.params.id}`);
+            res.redirect(`/admin/crm/contacts/${req.params.id}`);
 
-    } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Unable to create inquiry.');
-    }
-});
+        } catch (err) {
+            console.error(err.message);
+            res.status(500).send('Unable to create inquiry.');
+        }
+    });
 
 // UPDATE INQUIRY
 
+// Validate inquiry changes and confirm any assigned owner is active.
 router.post('/crm/inquiries/:id/update', canEdit,
     async (req, res) => {
 
-    if (!validId(req.params.id)) {
-        return res.status(400).send('Invalid inquiry ID.');
-    }
-
-    const status = clean(req.body.status);
-    const category = clean(req.body.category);
-    const owner = clean(req.body.assigned_to) || null;
-    const subject = clean(req.body.subject);
-    const message = clean(req.body.message);
-
-    if (!statuses.includes(status) ||
-        !categories.includes(category) ||
-        !subject || !message) {
-        return res.status(400).send('Invalid inquiry information.');
-    }
-
-    try {
-        const inquiry = await table('inquiries')
-            .where('inquiry_id', req.params.id)
-            .first();
-
-        if (!inquiry) {
-            return res.status(404).send('Inquiry not found.');
+        if (!validId(req.params.id)) {
+            return res.status(400).send('Invalid inquiry ID.');
         }
 
-        if (owner) {
-            const staff = await table('staff_users')
-                .where('user_id', owner)
-                .where('active', true)
+        const status = clean(req.body.status);
+        const category = clean(req.body.category);
+        const owner = clean(req.body.assigned_to) || null;
+        const subject = clean(req.body.subject);
+        const message = clean(req.body.message);
+
+        if (!statuses.includes(status) ||
+            !categories.includes(category) ||
+            !subject || !message) {
+            return res.status(400).send('Invalid inquiry information.');
+        }
+
+        try {
+            const inquiry = await table('inquiries')
+                .where('inquiry_id', req.params.id)
                 .first();
 
-            if (!staff) {
-                return res.status(400).send('Invalid staff member.');
+            if (!inquiry) {
+                return res.status(404).send('Inquiry not found.');
             }
+
+            if (owner) {
+                const staff = await table('staff_users')
+                    .where('user_id', owner)
+                    .where('active', true)
+                    .first();
+
+                if (!staff) {
+                    return res.status(400).send('Invalid staff member.');
+                }
+            }
+
+            await table('inquiries')
+                .where('inquiry_id', req.params.id)
+                .update({
+                    subject,
+                    message,
+                    status,
+                    category,
+                    assigned_to: owner,
+                    closed_at: status === 'closed'
+                        ? inquiry.closed_at || new Date()
+                        : null
+                });
+
+            await audit(
+                req,
+                'update',
+                'inquiry',
+                req.params.id,
+                { status, assigned_to: owner }
+            );
+
+            res.redirect(
+                `/admin/crm/contacts/${inquiry.contact_id}`
+            );
+
+        } catch (err) {
+            console.error(err.message);
+            res.status(500).send('Unable to update inquiry.');
         }
-
-        await table('inquiries')
-            .where('inquiry_id', req.params.id)
-            .update({
-                subject,
-                message,
-                status,
-                category,
-                assigned_to: owner,
-                closed_at: status === 'closed'
-                    ? inquiry.closed_at || new Date()
-                    : null
-            });
-
-        await audit(
-            req,
-            'update',
-            'inquiry',
-            req.params.id,
-            { status, assigned_to: owner }
-        );
-
-        res.redirect(
-            `/admin/crm/contacts/${inquiry.contact_id}`
-        );
-
-    } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Unable to update inquiry.');
-    }
-});
+    });
 
 // ADD INTERNAL NOTE
 
+// Record outgoing email before sending so delivery attempts can be tracked.
 async function sendInquiryReply(req, inquiryId, body, aiGenerated) {
     const inquiry = await table('inquiries')
         .where('inquiry_id', inquiryId)
@@ -744,88 +767,91 @@ async function sendInquiryReply(req, inquiryId, body, aiGenerated) {
     return inquiry.contact_id;
 }
 
+// Require explicit confirmation before sending a staff reply.
 router.post('/crm/inquiries/:id/reply', canEdit,
     async (req, res) => {
 
-    const body = clean(req.body.reply);
+        const body = clean(req.body.reply);
 
-    if (!validId(req.params.id) ||
-        !body ||
-        body.length > 10000 ||
-        req.body.confirm_send !== 'on') {
-        return res.status(400).send('Invalid or unconfirmed reply.');
-    }
+        if (!validId(req.params.id) ||
+            !body ||
+            body.length > 10000 ||
+            req.body.confirm_send !== 'on') {
+            return res.status(400).send('Invalid or unconfirmed reply.');
+        }
 
-    try {
-        const contactId = await sendInquiryReply(
-            req,
-            req.params.id,
-            body,
-            false
-        );
+        try {
+            const contactId = await sendInquiryReply(
+                req,
+                req.params.id,
+                body,
+                false
+            );
 
-        res.redirect(`/admin/crm/contacts/${contactId}`);
+            res.redirect(`/admin/crm/contacts/${contactId}`);
 
-    } catch (err) {
-        console.error('CRM email operation failed.');
-        res.status(500).send(
-            'Unable to complete email operation. Check message history before retrying.'
-        );
-    }
-});
+        } catch (err) {
+            console.error('CRM email operation failed.');
+            res.status(500).send(
+                'Unable to complete email operation. Check message history before retrying.'
+            );
+        }
+    });
 
+// Store internal notes separately from outbound communication.
 router.post('/crm/inquiries/:id/notes', canEdit,
     async (req, res) => {
 
-    if (!validId(req.params.id)) {
-        return res.status(400).send('Invalid inquiry ID.');
-    }
-
-    const note = clean(req.body.note);
-
-    if (!note || note.length > 10000) {
-        return res.status(400).send('Invalid note.');
-    }
-
-    try {
-        const inquiry = await table('inquiries')
-            .where('inquiry_id', req.params.id)
-            .first();
-
-        if (!inquiry) {
-            return res.status(404).send('Inquiry not found.');
+        if (!validId(req.params.id)) {
+            return res.status(400).send('Invalid inquiry ID.');
         }
 
-        await table('inquiry_messages').insert({
-            inquiry_id: req.params.id,
-            user_id: staffId(req),
-            direction: 'internal',
-            body: note,
-            status: 'saved',
-            ai_generated: false,
-            created_at: new Date(),
-            sent_at: null
-        });
+        const note = clean(req.body.note);
 
-        await audit(
-            req,
-            'add_note',
-            'inquiry',
-            req.params.id
-        );
+        if (!note || note.length > 10000) {
+            return res.status(400).send('Invalid note.');
+        }
 
-        res.redirect(
-            `/admin/crm/contacts/${inquiry.contact_id}`
-        );
+        try {
+            const inquiry = await table('inquiries')
+                .where('inquiry_id', req.params.id)
+                .first();
 
-    } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Unable to save note.');
-    }
-});
+            if (!inquiry) {
+                return res.status(404).send('Inquiry not found.');
+            }
+
+            await table('inquiry_messages').insert({
+                inquiry_id: req.params.id,
+                user_id: staffId(req),
+                direction: 'internal',
+                body: note,
+                status: 'saved',
+                ai_generated: false,
+                created_at: new Date(),
+                sent_at: null
+            });
+
+            await audit(
+                req,
+                'add_note',
+                'inquiry',
+                req.params.id
+            );
+
+            res.redirect(
+                `/admin/crm/contacts/${inquiry.contact_id}`
+            );
+
+        } catch (err) {
+            console.error(err.message);
+            res.status(500).send('Unable to save note.');
+        }
+    });
 
 // ADMIN CSV EXPORT
 
+// Export filtered inquiries only for administrators.
 router.get('/crm/export', adminOnly, async (req, res) => {
     try {
         const rows = await filteredInquiries({
@@ -837,6 +863,7 @@ router.get('/crm/export', adminOnly, async (req, res) => {
             overdue: clean(req.query.overdue)
         });
 
+        // Escape CSV values and prefix formula-like text to reduce spreadsheet injection risk.
         function csv(value) {
             let text = String(value ?? '');
 
@@ -888,6 +915,7 @@ router.get('/crm/export', adminOnly, async (req, res) => {
 // FIELD ENTRY REVIEWS
 
 
+// Serve stored field photos to authorized editors without allowing browser caching.
 router.get('/field-reviews/photos/:id', canEdit, async (req, res, next) => {
     try {
         const photo = await db('src.photos')
@@ -909,6 +937,7 @@ router.get('/field-reviews/photos/:id', canEdit, async (req, res, next) => {
     }
 });
 
+// Load field entries with project, reviewer, metric and photo details.
 router.get('/field-reviews', async (req, res, next) => {
     try {
         const status = req.query.status || 'all';
@@ -983,6 +1012,7 @@ router.get('/field-reviews', async (req, res, next) => {
     }
 });
 
+// Review entries in a transaction so impact adjustments and review status stay consistent.
 router.post('/field-reviews/:id/review', canEdit,
     async (req, res, next) => {
         try {
@@ -1194,6 +1224,7 @@ router.post('/field-reviews/:id/review', canEdit,
 
 // WEBSITE MANAGEMENT
 
+// Display content pages with their version history and authors.
 router.get('/content', async (req, res, next) => {
     try {
         const pages = await db('src.content_pages')
@@ -1224,6 +1255,7 @@ router.get('/content', async (req, res, next) => {
     }
 });
 
+// Create a page and its initial draft together in one transaction.
 router.post('/content/create', canEdit,
     async (req, res, next) => {
         try {
@@ -1272,6 +1304,7 @@ router.post('/content/create', canEdit,
     }
 );
 
+// Save a new version rather than overwriting existing content history.
 router.post('/content/:id/save', canEdit,
     async (req, res, next) => {
         try {
@@ -1342,6 +1375,7 @@ router.post('/content/:id/save', canEdit,
     }
 );
 
+// Restore an older version as a new draft to preserve history.
 router.post('/content/:id/restore', canEdit,
     async (req, res, next) => {
         try {
@@ -1350,7 +1384,7 @@ router.post('/content/:id/restore', canEdit,
                     .where('page_id', req.params.id)
                     .forUpdate()
                     .first();
-                
+
                 if (page && page.slug.startsWith('story-')) {
                     const error = new Error(
                         'Stories must be edited through Stories & Consent.'
@@ -1403,6 +1437,7 @@ router.post('/content/:id/restore', canEdit,
 
 // WEBSITE PAGE EDITOR
 
+// Load editable page fields from their definitions and saved values.
 router.get('/content/manage/:slug', async (req, res, next) => {
     try {
         const slug = req.params.slug;
@@ -1459,6 +1494,7 @@ router.get('/content/manage/:slug', async (req, res, next) => {
 
 // SAVE WEBSITE CONTENT
 
+// Validate configured fields and save a version as a draft or published content.
 router.post('/content/manage/:slug/save',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -1560,6 +1596,7 @@ router.post('/content/manage/:slug/save',
 
 // RESTORE WEBSITE CONTENT
 
+// Restore a selected structured content version without deleting newer versions.
 router.post('/content/manage/:slug/restore',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -1641,6 +1678,7 @@ router.post('/content/manage/:slug/restore',
 
 // WEBSITE PREVIEW
 
+// Map supported page slugs to public URLs for previewing content.
 router.get('/content/preview/:slug', (req, res) => {
     const pages = {
         'home': ['Homepage', '/'],
@@ -1674,6 +1712,7 @@ router.get('/content/preview/:slug', (req, res) => {
 
 // UNIVERSITY APPLICATION REVIEW
 
+// Validate milestone changes and retain the existing payment date when appropriate.
 router.post('/university/milestones/:id/edit',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -1750,6 +1789,7 @@ router.post('/university/milestones/:id/edit',
     }
 );
 
+// Create a milestone only for an existing university application.
 router.post('/university/applications/:id/milestones/create',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -1825,6 +1865,7 @@ router.post('/university/applications/:id/milestones/create',
     }
 );
 
+// Save each reviewer’s rubric scores together after validating score limits.
 router.post('/university/applications/:id/score',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -1918,6 +1959,7 @@ router.post('/university/applications/:id/score',
     }
 );
 
+// Restrict application status updates to supported workflow states.
 router.post('/university/applications/:id/status',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -1961,6 +2003,7 @@ router.post('/university/applications/:id/status',
     }
 );
 
+// Load the application, current reviewer scores and milestones for evaluation.
 router.get('/university/applications/:id', async (req, res, next) => {
     try {
         const application = await db('src.applications as a')
@@ -2021,6 +2064,7 @@ router.get('/university/applications/:id', async (req, res, next) => {
 
 // CREATE RUBRIC CRITERION
 
+// Add a scoring criterion to an existing university project.
 router.post('/university/projects/:id/rubric/create',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -2076,6 +2120,7 @@ router.post('/university/projects/:id/rubric/create',
 
 // EDIT RUBRIC CRITERION
 
+// Update a rubric criterion using the submitted name and score limit.
 router.post('/university/rubric/:id/edit',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -2151,6 +2196,7 @@ router.post('/university/rubric/:id/edit',
     }
 );
 
+// Define the supported university project statuses.
 const universityStatuses = [
     'Draft',
     'Open',
@@ -2158,6 +2204,7 @@ const universityStatuses = [
     'Awarded'
 ];
 
+// Collect university project form fields in a reusable helper.
 function universityProjectData(body) {
     return {
         title: String(body.title || '').trim(),
@@ -2168,6 +2215,7 @@ function universityProjectData(body) {
     };
 }
 
+// Validate and create a university project.
 router.post('/university/create',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -2202,6 +2250,7 @@ router.post('/university/create',
     }
 );
 
+// Validate and update an existing university project.
 router.post('/university/projects/:id/edit',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -2240,6 +2289,7 @@ router.post('/university/projects/:id/edit',
     }
 );
 
+// Render the project creation form for authorized staff.
 router.get('/university/create',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -2261,6 +2311,7 @@ router.get('/university/create',
     }
 );
 
+// Load an existing project for editing.
 router.get('/university/projects/:id/edit',
     requireRole('admin', 'editor'),
     async (req, res, next) => {
@@ -2290,6 +2341,7 @@ router.get('/university/projects/:id/edit',
     }
 );
 
+// Load university projects and related application information for management.
 router.get('/university', async (req, res, next) => {
     try {
         const universityProjects = await db(
@@ -2347,6 +2399,7 @@ router.get('/university', async (req, res, next) => {
 
 // STORIES & CONSENT MANAGEMENT
 
+// Record consent and require guardian authorization when permission is granted for a minor.
 router.post('/stories/consents/create', canEdit, async (req, res, next) => {
     try {
         const {
@@ -2414,6 +2467,7 @@ router.post('/stories/consents/create', canEdit, async (req, res, next) => {
     }
 });
 
+// Withdraw consent and update related publication records as required by the workflow.
 router.post('/stories/consents/:id/withdraw', canEdit, async (req, res, next) => {
     try {
         const consentId = req.params.id;
@@ -2485,6 +2539,7 @@ router.post('/stories/consents/:id/withdraw', canEdit, async (req, res, next) =>
     }
 });
 
+// Validate and update the stored consent information.
 router.post('/stories/consents/:id/update', canEdit, async (req, res, next) => {
     try {
         const consentId = req.params.id;
@@ -2537,6 +2592,7 @@ router.post('/stories/consents/:id/update', canEdit, async (req, res, next) => {
     }
 });
 
+// Create a story record through the dedicated consent-aware workflow.
 router.post('/stories/create', canEdit, async (req, res, next) => {
     try {
         const title = clean(req.body.title);
@@ -2559,8 +2615,8 @@ router.post('/stories/create', canEdit, async (req, res, next) => {
                 !['story', 'story and photo'].includes(consent.scope) ||
                 !(consent.is_minor === false ||
                     (consent.is_minor === true &&
-                     consent.guardian_authorized &&
-                     consent.guardian_reference))) {
+                        consent.guardian_authorized &&
+                        consent.guardian_reference))) {
 
                 const error = new Error('Valid story consent is required.');
                 error.status = 400;
@@ -2609,6 +2665,7 @@ router.post('/stories/create', canEdit, async (req, res, next) => {
     }
 });
 
+// Save story content and apply the publication checks in this route.
 router.post('/stories/:id/save', canEdit, async (req, res, next) => {
     try {
         const title = clean(req.body.title);
@@ -2657,29 +2714,29 @@ router.post('/stories/:id/save', canEdit, async (req, res, next) => {
                     )
                 );
 
-                const entryIds = [
-    ...new Set(consents.map(c => c.entry_id))
-];
+            const entryIds = [
+                ...new Set(consents.map(c => c.entry_id))
+            ];
 
-const approvedEntries = await trx('src.field_entries')
-    .whereIn('entry_id', entryIds)
-    .where('review_status', 'approved')
-    .where('project_id', story.project_id)
-    .select('entry_id')
-    .forUpdate();
+            const approvedEntries = await trx('src.field_entries')
+                .whereIn('entry_id', entryIds)
+                .where('review_status', 'approved')
+                .where('project_id', story.project_id)
+                .select('entry_id')
+                .forUpdate();
 
-const validEntries =
-    entryIds.length > 0 &&
-    approvedEntries.length === entryIds.length;
+            const validEntries =
+                entryIds.length > 0 &&
+                approvedEntries.length === entryIds.length;
 
-if (action === 'publish' && !validEntries) {
-    const error = new Error(
-        'Cannot publish until all associated field entries are approved.'
-    );
+            if (action === 'publish' && !validEntries) {
+                const error = new Error(
+                    'Cannot publish until all associated field entries are approved.'
+                );
 
-    error.status = 400;
-    throw error;
-}
+                error.status = 400;
+                throw error;
+            }
 
             if (action === 'publish' && !validConsent) {
                 const error = new Error(
@@ -2723,6 +2780,7 @@ if (action === 'publish' && !validEntries) {
     }
 });
 
+// Associate a photo with the selected consent record.
 router.post('/stories/photos/:id/consent', canEdit, async (req, res, next) => {
     try {
         const photoId = req.params.id;
@@ -2746,8 +2804,8 @@ router.post('/stories/photos/:id/consent', canEdit, async (req, res, next) => {
                 !['photo', 'story and photo'].includes(consent.scope) ||
                 !(consent.is_minor === false ||
                     (consent.is_minor === true &&
-                     consent.guardian_authorized &&
-                     consent.guardian_reference))) {
+                        consent.guardian_authorized &&
+                        consent.guardian_reference))) {
 
                 const error = new Error('Valid photo consent is required.');
                 error.status = 400;
@@ -2779,6 +2837,7 @@ router.post('/stories/photos/:id/consent', canEdit, async (req, res, next) => {
     }
 });
 
+// Load stories, photos and consent information for staff review.
 router.get('/stories', async (req, res, next) => {
     try {
         const consents = await db('src.consents as c')
@@ -2817,22 +2876,22 @@ router.get('/stories', async (req, res, next) => {
             .orderBy('e.observed_at', 'desc');
 
         const stories = await db('src.content_pages')
-    .where('slug', 'like', 'story-%')
-    .orderBy('title');
+            .where('slug', 'like', 'story-%')
+            .orderBy('title');
 
-for (const story of stories) {
-    story.latestVersion = await table('content_versions')
-        .where('page_id', story.page_id)
-        .orderBy('version_no', 'desc')
-        .first();
+        for (const story of stories) {
+            story.latestVersion = await table('content_versions')
+                .where('page_id', story.page_id)
+                .orderBy('version_no', 'desc')
+                .first();
 
-    story.linkedConsents = story.latestVersion
-        ? await db('src.content_consents as cc')
-            .join('src.consents as c', 'cc.consent_id', 'c.consent_id')
-            .where('cc.version_id', story.latestVersion.version_id)
-            .select('c.*')
-        : [];
-}
+            story.linkedConsents = story.latestVersion
+                ? await db('src.content_consents as cc')
+                    .join('src.consents as c', 'cc.consent_id', 'c.consent_id')
+                    .where('cc.version_id', story.latestVersion.version_id)
+                    .select('c.*')
+                : [];
+        }
 
         res.render('admin/stories', {
             title: 'Stories & Consent Management',
@@ -2849,6 +2908,7 @@ for (const story of stories) {
     }
 });
 
+// Aggregate approved observations by project and metric for donor update context.
 async function getApprovedProjectMetrics() {
     return db('src.metric_values as mv')
         .join(
@@ -2889,6 +2949,7 @@ async function getApprovedProjectMetrics() {
 }
 
 // AI ASSISTANT
+// Render the AI assistant with optional inquiry context.
 router.get('/ai-assistant', canEdit, async (req, res, next) => {
     try {
         let inquiry = null;
@@ -2919,6 +2980,7 @@ router.get('/ai-assistant', canEdit, async (req, res, next) => {
     }
 });
 
+// Validate anonymized input and generate a draft for staff review.
 router.post('/ai-assistant/generate', canEdit, async (req, res, next) => {
     delete req.session.aiApproval;
     const task = clean(req.body.task);
@@ -2947,21 +3009,21 @@ router.post('/ai-assistant/generate', canEdit, async (req, res, next) => {
     }
 
     const renderPage = (result, error) => {
-    res.render('admin/ai-assistant', {
-        title: 'AI Assistant',
-        activePage: 'ai-assistant',
-        result,
-        error,
-        task,
-        input,
-        inquiry,
-        approvalToken: result && !error
-            ? req.session.aiApproval?.token || ''
-            : ''
-    });
-};
+        res.render('admin/ai-assistant', {
+            title: 'AI Assistant',
+            activePage: 'ai-assistant',
+            result,
+            error,
+            task,
+            input,
+            inquiry,
+            approvalToken: result && !error
+                ? req.session.aiApproval?.token || ''
+                : ''
+        });
+    };
 
-     if ((task !== 'donor' && !input) ||
+    if ((task !== 'donor' && !input) ||
         input.length > 4000 ||
         req.body.privacy_confirmed !== 'on') {
         return renderPage(null, 'Valid anonymized information and privacy confirmation are required.');
@@ -3025,22 +3087,22 @@ router.post('/ai-assistant/generate', canEdit, async (req, res, next) => {
     }
 
     try {
-    let aiInput = input;
+        let aiInput = input;
 
-    if (task === 'donor') {
-        const approvedMetrics = await getApprovedProjectMetrics();
+        if (task === 'donor') {
+            const approvedMetrics = await getApprovedProjectMetrics();
 
-        if (!approvedMetrics.length) {
-            return renderPage(
-                null,
-                'No approved project results are available.'
-            );
+            if (!approvedMetrics.length) {
+                return renderPage(
+                    null,
+                    'No approved project results are available.'
+                );
+            }
+
+            aiInput = JSON.stringify(approvedMetrics);
         }
 
-        aiInput = JSON.stringify(approvedMetrics);
-    }
-
-    const prompt = `
+        const prompt = `
             You are an assistant for Solomon Rise & Care
             Association, a nonprofit in the Solomon Islands.
 
@@ -3079,19 +3141,19 @@ router.post('/ai-assistant/generate', canEdit, async (req, res, next) => {
         const result = await generateAIResponse(prompt);
 
         if (
-    task === 'donor' ||
-    (inquiry && ['triage', 'reply'].includes(task))
-) {
-    req.session.aiApproval = {
-        token: crypto.randomUUID(),
-        inquiryId: task === 'donor'
-            ? null
-            : String(inquiry.inquiry_id),
-        task,
-        userId: req.session.user.id,
-        expiresAt: Date.now() + 30 * 60 * 1000
-    };
-}
+            task === 'donor' ||
+            (inquiry && ['triage', 'reply'].includes(task))
+        ) {
+            req.session.aiApproval = {
+                token: crypto.randomUUID(),
+                inquiryId: task === 'donor'
+                    ? null
+                    : String(inquiry.inquiry_id),
+                task,
+                userId: req.session.user.id,
+                expiresAt: Date.now() + 30 * 60 * 1000
+            };
+        }
 
         await audit(req, 'generate', 'ai_assistant', task, {
             task
@@ -3111,27 +3173,28 @@ router.post('/ai-assistant/generate', canEdit, async (req, res, next) => {
 
 // APPROVE AND SAVE AI RESULT
 
+// Validate the session approval before saving or sending an AI-assisted result.
 router.post('/ai-assistant/save', canEdit, async (req, res, next) => {
     try {
         const inquiryId = clean(req.body.inquiry_id);
         const task = clean(req.body.task);
         const result = clean(req.body.approved_result);
         const approvalToken = clean(req.body.approval_token);
-const approval = req.session.aiApproval;
+        const approval = req.session.aiApproval;
 
-if (
-    !approval ||
-    !approvalToken ||
-    approval.token !== approvalToken ||
-    approval.inquiryId !== inquiryId ||
-    approval.task !== task ||
-    approval.userId !== req.session.user.id ||
-    approval.expiresAt <= Date.now()
-) {
-    return res.status(403).send(
-        'Invalid or expired AI approval. Please generate a new response.'
-    );
-}
+        if (
+            !approval ||
+            !approvalToken ||
+            approval.token !== approvalToken ||
+            approval.inquiryId !== inquiryId ||
+            approval.task !== task ||
+            approval.userId !== req.session.user.id ||
+            approval.expiresAt <= Date.now()
+        ) {
+            return res.status(403).send(
+                'Invalid or expired AI approval. Please generate a new response.'
+            );
+        }
 
         if (!validId(inquiryId) ||
             !['triage', 'reply'].includes(task) ||
@@ -3150,25 +3213,25 @@ if (
 
         if (req.body.action === 'send') {
 
-    if (task !== 'reply') {
-        return res.status(400).send(
-            'Only approved reply drafts can be emailed.'
-        );
-    }
+            if (task !== 'reply') {
+                return res.status(400).send(
+                    'Only approved reply drafts can be emailed.'
+                );
+            }
 
-    delete req.session.aiApproval;
+            delete req.session.aiApproval;
 
-    const contactId = await sendInquiryReply(
-        req,
-        inquiryId,
-        result,
-        true
-    );
+            const contactId = await sendInquiryReply(
+                req,
+                inquiryId,
+                result,
+                true
+            );
 
-    return res.redirect(
-        `/admin/crm/contacts/${contactId}`
-    );
-}
+            return res.redirect(
+                `/admin/crm/contacts/${contactId}`
+            );
+        }
 
         const label = task === 'triage'
             ? 'Approved AI Classification'
@@ -3206,6 +3269,7 @@ if (
 
 // DONOR UPDATE APPROVAL AND HISTORY
 
+// Save a reviewed donor update and its audit record in one transaction.
 router.post('/ai-assistant/donor/save', canEdit, async (req, res, next) => {
     try {
         const title = clean(req.body.title);
@@ -3279,6 +3343,7 @@ router.post('/ai-assistant/donor/save', canEdit, async (req, res, next) => {
     }
 });
 
+// Display previously approved donor updates.
 router.get('/ai-assistant/donor-updates', canEdit, async (req, res, next) => {
     try {
         const updates = await db('src.donor_updates as d')
@@ -3308,6 +3373,7 @@ router.get('/ai-assistant/donor-updates', canEdit, async (req, res, next) => {
 
 // STAFF MANAGEMENT
 
+// Restrict staff account management to administrators.
 router.get('/staff', adminOnly, async (req, res, next) => {
     try {
         const staff = await db('src.staff_users as s')
@@ -3332,6 +3398,7 @@ router.get('/staff', adminOnly, async (req, res, next) => {
     }
 });
 
+// Validate new staff details and hash the password before storing it.
 router.post('/staff/create', adminOnly, async (req, res, next) => {
     try {
         const name = clean(req.body.display_name);
@@ -3393,6 +3460,7 @@ router.post('/staff/create', adminOnly, async (req, res, next) => {
     }
 });
 
+// Update staff account settings through the administrator-only route.
 router.post('/staff/:id/update', adminOnly, async (req, res, next) => {
     try {
         const id = req.params.id;
@@ -3447,6 +3515,7 @@ router.post('/staff/:id/update', adminOnly, async (req, res, next) => {
 
 // AUDIT LOG
 
+// Display recorded audit activity for administrative oversight.
 router.get('/audit-log', adminOnly, async (req, res, next) => {
     try {
         const action = clean(req.query.action);
@@ -3470,7 +3539,7 @@ router.get('/audit-log', adminOnly, async (req, res, next) => {
         }
 
         if (search) {
-            query.where(function () {
+            query.where(function() {
                 this.whereILike('s.display_name', `%${search}%`)
                     .orWhereILike('s.email', `%${search}%`)
                     .orWhereILike('a.entity_type', `%${search}%`)
