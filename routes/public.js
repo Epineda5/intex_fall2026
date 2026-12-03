@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../config/db');
 const { getPublishedContent } = require('../utils/website-content');
 const { getPublicStories } = require('../utils/public-stories');
+const { sendEmail } = require('../utils/email');
 
 const router = express.Router();
 // Creates a router for our public website.
@@ -272,7 +273,7 @@ router.post('/contact', async (req, res) => {
 
     try {
 
-        await db.transaction(async trx => {
+        const savedInquiryId = await db.transaction(async trx => {
 
             // 1. Find or create the contact.
             // The unique email index prevents duplicates.
@@ -417,9 +418,48 @@ router.post('/contact', async (req, res) => {
                     })));
             }
 
+            return inquiry.inquiry_id;
         });
 
         // The transaction has successfully committed.
+
+        const confirmationBody =
+    'Thank you for contacting Solomon Rise & Care Association.\n\n' +
+    'We have received your inquiry. A member of our team ' +
+    'will review your message and respond as soon as possible.\n\n' +
+    'Thank you for your interest in supporting our communities.\n\n' +
+    'Solomon Rise & Care Association';
+
+const notificationBody =
+    'A new inquiry has been submitted through the SRCA website.\n\n' +
+    `Inquiry reference: ${savedInquiryId}\n\n` +
+    'Please sign in to the staff portal to review it.';
+
+const emailJobs = [
+    {
+        to: email,
+        subject: 'Thank you for contacting SRCA',
+        text: confirmationBody
+    }
+];
+
+if (process.env.STAFF_NOTIFICATION_EMAIL) {
+    emailJobs.push({
+        to: process.env.STAFF_NOTIFICATION_EMAIL,
+        subject: 'New SRCA Website Inquiry',
+        text: notificationBody
+    });
+}
+
+const emailResults = await Promise.allSettled(
+    emailJobs.map(job => sendEmail(job))
+);
+
+for (const result of emailResults) {
+    if (result.status === 'rejected') {
+        console.error('Inquiry email could not be sent.');
+    }
+}
 
         return res.render('public/contact', {
             formData: {},

@@ -6,6 +6,7 @@ const { requireRole } = require('../middleware/auth');
 const { pages: websitePages, getDefaults } = require('../config/website-content');
 const { generateAIResponse } = require('../utils/gemini');
 const bcrypt = require('bcryptjs');
+const { sendEmail } = require('../utils/email');
 
 const statuses = [
     'new',
@@ -665,6 +666,113 @@ router.post('/crm/inquiries/:id/update', canEdit,
 });
 
 // ADD INTERNAL NOTE
+
+async function sendInquiryReply(req, inquiryId, body, aiGenerated) {
+    const inquiry = await table('inquiries')
+        .where('inquiry_id', inquiryId)
+        .first();
+
+    if (!inquiry) {
+        throw new Error('Inquiry not found.');
+    }
+
+    const contact = await table('contacts')
+        .where('contact_id', inquiry.contact_id)
+        .first();
+
+    if (!contact || !contact.email ||
+        !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(contact.email)) {
+        throw new Error('Contact has no valid email address.');
+    }
+
+    const [message] = await table('inquiry_messages')
+        .insert({
+            inquiry_id: inquiryId,
+            user_id: staffId(req),
+            direction: 'outbound',
+            body: body,
+            status: 'pending',
+            ai_generated: aiGenerated,
+            created_at: new Date(),
+            sent_at: null
+        })
+        .returning('message_id');
+
+    try {
+        await sendEmail({
+            to: contact.email,
+            subject: 'Re: ' + inquiry.subject,
+            text: body
+        });
+    } catch (err) {
+        await table('inquiry_messages')
+            .where('message_id', message.message_id)
+            .update({
+                status: 'failed'
+            });
+
+        throw new Error('Email could not be sent. Check message history.');
+    }
+
+    await db.transaction(async trx => {
+        await trx('src.inquiry_messages')
+            .where('message_id', message.message_id)
+            .update({
+                status: 'sent',
+                sent_at: new Date()
+            });
+
+        await trx('src.inquiries')
+            .where('inquiry_id', inquiryId)
+            .where('status', 'new')
+            .update({
+                status: 'contacted'
+            });
+    });
+
+    await audit(
+        req,
+        'send_email',
+        'inquiry',
+        inquiryId,
+        {
+            ai_generated: aiGenerated,
+            email_mode: process.env.EMAIL_MODE
+        }
+    );
+
+    return inquiry.contact_id;
+}
+
+router.post('/crm/inquiries/:id/reply', canEdit,
+    async (req, res) => {
+
+    const body = clean(req.body.reply);
+
+    if (!validId(req.params.id) ||
+        !body ||
+        body.length > 10000 ||
+        req.body.confirm_send !== 'on') {
+        return res.status(400).send('Invalid or unconfirmed reply.');
+    }
+
+    try {
+        const contactId = await sendInquiryReply(
+            req,
+            req.params.id,
+            body,
+            false
+        );
+
+        res.redirect(`/admin/crm/contacts/${contactId}`);
+
+    } catch (err) {
+        console.error('CRM email operation failed.');
+        res.status(500).send(
+            'Unable to complete email operation. Check message history before retrying.'
+        );
+    }
+});
 
 router.post('/crm/inquiries/:id/notes', canEdit,
     async (req, res) => {
@@ -2842,6 +2950,28 @@ if (
         if (!inquiry) {
             return res.status(404).send('Inquiry not found.');
         }
+
+        if (req.body.action === 'send') {
+
+    if (task !== 'reply') {
+        return res.status(400).send(
+            'Only approved reply drafts can be emailed.'
+        );
+    }
+
+    delete req.session.aiApproval;
+
+    const contactId = await sendInquiryReply(
+        req,
+        inquiryId,
+        result,
+        true
+    );
+
+    return res.redirect(
+        `/admin/crm/contacts/${contactId}`
+    );
+}
 
         const label = task === 'triage'
             ? 'Approved AI Classification'

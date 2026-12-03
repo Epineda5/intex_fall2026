@@ -392,6 +392,50 @@
 
                                 </form>
 
+                                <div class="admin-panel" style="margin-top: 20px;">
+
+    <h3>Send Email Reply</h3>
+
+    <p>
+        Send a response directly to this contact.
+        Replies are recorded in the inquiry history.
+    </p>
+
+    <form method="POST"
+          action="/admin/crm/inquiries/<%= inquiry.inquiry_id %>/reply"
+          onsubmit="return confirm('Send this email reply?');">
+
+        <input type="hidden"
+               name="_csrf"
+               value="<%= csrfToken %>">
+
+        <div class="form-group">
+            <label>Email Message</label>
+
+            <textarea name="reply"
+                      rows="6"
+                      maxlength="10000"
+                      placeholder="Write your response..."
+                      required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>
+                <input type="checkbox"
+                       name="confirm_send"
+                       required>
+                I have reviewed this message.
+            </label>
+        </div>
+
+        <button type="submit" class="admin-button">
+            Send Email Reply
+        </button>
+
+    </form>
+
+</div>
+
                             <% } %>
 
                         </article>

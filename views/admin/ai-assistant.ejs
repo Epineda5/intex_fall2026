@@ -173,9 +173,24 @@
                       required><%= result %></textarea>
         </div>
 
-        <button type="submit" class="btn btn-primary">
-            Approve & Save to CRM
-        </button>
+        <button type="submit"
+        name="action"
+        value="save"
+        class="btn btn-primary">
+    Approve & Save to CRM
+</button>
+
+<% if (task === 'reply') { %>
+
+    <button type="submit"
+            name="action"
+            value="send"
+            class="btn btn-primary"
+            onclick="return confirm('Approve and send this email to the contact?');">
+        Approve & Send Email
+    </button>
+
+<% } %>
 
     </form>
 
