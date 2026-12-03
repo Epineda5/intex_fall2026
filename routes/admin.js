@@ -1000,17 +1000,190 @@ router.get('/field-reviews', async (req, res, next) => {
             );
         });
 
+        // Load project management options for administrators.
+        const isAdmin = req.session.user.role === 'admin';
+
+        const [pillars, locations, projects] = isAdmin
+            ? await Promise.all([
+                table('pillars')
+                    .select('pillar_id', 'name')
+                    .orderBy('name'),
+
+                table('locations')
+                    .select('location_id', 'name')
+                    .orderBy('name'),
+
+                table('projects')
+                    .select('project_id', 'name')
+                    .where('status', 'active')
+                    .orderBy('name')
+            ])
+            : [[], [], []];
+
         res.render('admin/field-reviews', {
             title: 'Field Entry Reviews',
             activePage: 'field-reviews',
             entries,
-            status
+            status,
+            pillars,
+            locations,
+            projects,
+            created: req.query.created || ''
         });
 
     } catch (err) {
         next(err);
     }
 });
+
+// Create a project associated with an existing pillar and location.
+router.post('/field-reviews/projects/create', adminOnly,
+    async (req, res, next) => {
+        try {
+            const name = clean(req.body.name);
+            const description = clean(req.body.description);
+            const pillarId = clean(req.body.pillar_id);
+            const locationId = clean(req.body.location_id);
+            const startDate = clean(req.body.start_date);
+            const endDate = clean(req.body.end_date);
+
+            const validDate = value =>
+                /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+                Number.isFinite(Date.parse(value)) &&
+                new Date(value).toISOString().slice(0, 10) === value;
+
+            if (
+                !name ||
+                name.length > 150 ||
+                !description ||
+                !validId(pillarId) ||
+                !validId(locationId) ||
+                !validDate(startDate) ||
+                (endDate && !validDate(endDate)) ||
+                (endDate && endDate < startDate)
+            ) {
+                return res.status(400).send(
+                    'Invalid project details.'
+                );
+            }
+
+            const [pillar, location] = await Promise.all([
+                table('pillars')
+                    .where('pillar_id', pillarId)
+                    .first(),
+
+                table('locations')
+                    .where('location_id', locationId)
+                    .first()
+            ]);
+
+            if (!pillar || !location) {
+                return res.status(400).send(
+                    'Invalid pillar or location.'
+                );
+            }
+
+            const [project] = await table('projects')
+                .insert({
+                    pillar_id: pillarId,
+                    location_id: locationId,
+                    name,
+                    description,
+                    status: 'active',
+                    start_date: startDate,
+                    end_date: endDate || null
+                })
+                .returning('project_id');
+
+            await audit(
+                req,
+                'create',
+                'project',
+                project.project_id,
+                { name, pillar_id: pillarId }
+            );
+
+            res.redirect(
+                '/admin/field-reviews?created=project'
+            );
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+// Create a business associated with an existing project.
+router.post('/field-reviews/businesses/create', adminOnly,
+    async (req, res, next) => {
+        try {
+            const name = clean(req.body.name);
+            const description = clean(req.body.description);
+            const projectId = clean(req.body.project_id);
+            const website = clean(req.body.website);
+
+            if (
+                !name ||
+                name.length > 150 ||
+                !description ||
+                !validId(projectId)
+            ) {
+                return res.status(400).send(
+                    'Invalid business details.'
+                );
+            }
+
+            if (website) {
+                try {
+                    const url = new URL(website);
+
+                    if (!['http:', 'https:'].includes(url.protocol)) {
+                        throw new Error('Invalid protocol');
+                    }
+                } catch {
+                    return res.status(400).send(
+                        'Invalid website URL.'
+                    );
+                }
+            }
+
+            const project = await table('projects')
+                .where('project_id', projectId)
+                .where('status', 'active')
+                .first();
+
+            if (!project) {
+                return res.status(400).send(
+                    'Invalid or inactive project.'
+                );
+            }
+
+            const [business] = await table('businesses')
+                .insert({
+                    project_id: projectId,
+                    name,
+                    description,
+                    website: website || null
+                })
+                .returning('business_id');
+
+            await audit(
+                req,
+                'create',
+                'business',
+                business.business_id,
+                { name, project_id: projectId }
+            );
+
+            res.redirect(
+                '/admin/field-reviews?created=business'
+            );
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
 
 // Review entries in a transaction so impact adjustments and review status stay consistent.
 router.post('/field-reviews/:id/review', canEdit,

@@ -46,6 +46,206 @@
                     </p>
                 </section>
 
+                <% if (isAdmin) { %>
+
+                    <section class="admin-panel">
+
+                        <h2>Projects &amp; Businesses</h2>
+
+                        <p>
+                            Create projects and businesses for use
+                            in the Field App.
+                        </p>
+
+                        <% if (created === 'project') { %>
+                            <p role="status" style="color: green;">
+                                Project created successfully.
+                            </p>
+                        <% } %>
+
+                        <% if (created === 'business') { %>
+                            <p role="status" style="color: green;">
+                                Business created successfully.
+                            </p>
+                        <% } %>
+
+                        <details style="margin: 20px 0;">
+
+                            <summary style="cursor: pointer; font-weight: bold;">
+                                Add Project
+                            </summary>
+
+                            <form method="POST"
+                                action="/admin/field-reviews/projects/create"
+                                style="margin-top: 20px;">
+
+                                <input type="hidden"
+                                    name="_csrf"
+                                    value="<%= csrfToken %>">
+
+                                <div class="form-group">
+                                    <label for="project-name">Project Name *</label>
+                                    <input type="text"
+                                        id="project-name"
+                                        name="name"
+                                        maxlength="150"
+                                        required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="project-pillar">Pillar *</label>
+
+                                    <select id="project-pillar"
+                                            name="pillar_id"
+                                            required>
+
+                                        <option value="">Select pillar</option>
+
+                                        <% pillars.forEach(pillar => { %>
+                                            <option value="<%= pillar.pillar_id %>">
+                                                <%= pillar.name %>
+                                            </option>
+                                        <% }); %>
+
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="project-location">Location *</label>
+
+                                    <select id="project-location"
+                                            name="location_id"
+                                            required>
+
+                                        <option value="">Select location</option>
+
+                                        <% locations.forEach(location => { %>
+                                            <option value="<%= location.location_id %>">
+                                                <%= location.name %>
+                                            </option>
+                                        <% }); %>
+
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="project-description">
+                                        Description *
+                                    </label>
+
+                                    <textarea id="project-description"
+                                            name="description"
+                                            rows="3"
+                                            required></textarea>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="project-start-date">
+                                        Start Date *
+                                    </label>
+
+                                    <input type="date"
+                                        id="project-start-date"
+                                        name="start_date"
+                                        required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="project-end-date">
+                                        End Date (Optional)
+                                    </label>
+
+                                    <input type="date"
+                                        id="project-end-date"
+                                        name="end_date">
+                                </div>
+
+                                <button class="admin-button" type="submit">
+                                    Create Project
+                                </button>
+
+                            </form>
+
+                        </details>
+
+                        <details style="margin: 20px 0;">
+
+                            <summary style="cursor: pointer; font-weight: bold;">
+                                Add Business
+                            </summary>
+
+                            <form method="POST"
+                                action="/admin/field-reviews/businesses/create"
+                                style="margin-top: 20px;">
+
+                                <input type="hidden"
+                                    name="_csrf"
+                                    value="<%= csrfToken %>">
+
+                                <div class="form-group">
+                                    <label for="business-name">Business Name *</label>
+
+                                    <input type="text"
+                                        id="business-name"
+                                        name="name"
+                                        maxlength="150"
+                                        required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="business-project">
+                                        Associated Project *
+                                    </label>
+
+                                    <select id="business-project"
+                                            name="project_id"
+                                            required>
+
+                                        <option value="">Select project</option>
+
+                                        <% projects.forEach(project => { %>
+                                            <option value="<%= project.project_id %>">
+                                                <%= project.name %>
+                                            </option>
+                                        <% }); %>
+
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="business-description">
+                                        Description *
+                                    </label>
+
+                                    <textarea id="business-description"
+                                            name="description"
+                                            rows="3"
+                                            required></textarea>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="business-website">
+                                        Website (Optional)
+                                    </label>
+
+                                    <input type="url"
+                                        id="business-website"
+                                        name="website"
+                                        placeholder="https://example.com">
+                                </div>
+
+                                <button class="admin-button" type="submit">
+                                    Create Business
+                                </button>
+
+                            </form>
+
+                        </details>
+
+                    </section>
+
+                <% } %>
+
                 <section class="admin-panel">
 
                     <h2>Filter Submissions</h2>
