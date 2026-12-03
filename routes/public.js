@@ -86,7 +86,6 @@ router.get('/impact-map',
     renderManagedPage('impact-map', 'impact-map'));
 
 // PUBLIC IMPACT MAP AND COMMUNITY PROJECTS
-
 router.get('/api/impact-projects', async (req, res) => {
     try {
         const projects = await db('src.projects as p')
@@ -103,14 +102,91 @@ router.get('/api/impact-projects', async (req, res) => {
                 'l.latitude',
                 'l.longitude'
             )
+
+            // Require an approved field entry.
+            .whereExists(function () {
+                this.select(db.raw('1'))
+                    .from('src.field_entries as fe')
+                    .whereColumn(
+                        'fe.project_id',
+                        'p.project_id'
+                    )
+                    .where('fe.review_status', 'approved');
+            })
+
+            // Require a published story with valid consent.
             .whereExists(function () {
                 this.select(db.raw('1'))
                     .from('src.content_pages as cp')
+                    .joinRaw(`
+                        JOIN LATERAL (
+                            SELECT cv.*
+                            FROM src.content_versions cv
+                            WHERE cv.page_id = cp.page_id
+                            ORDER BY cv.version_no DESC,
+                                     cv.version_id DESC
+                            LIMIT 1
+                        ) v ON TRUE
+                    `)
                     .whereColumn(
                         'cp.project_id',
                         'p.project_id'
                     )
-                    .where('cp.status', 'published');
+                    .where('cp.status', 'published')
+                    .where('cp.slug', 'like', 'story-%')
+                    .whereNotNull('v.published_at')
+
+                    // Require at least one consent record.
+                    .whereExists(function () {
+                        this.select(db.raw('1'))
+                            .from('src.content_consents as cc')
+                            .whereColumn(
+                                'cc.version_id',
+                                'v.version_id'
+                            );
+                    })
+
+                    // Exclude stories with invalid consent.
+                    .whereNotExists(function () {
+                        this.select(db.raw('1'))
+                            .from('src.content_consents as cc')
+                            .leftJoin('src.consents as c',
+                                'cc.consent_id', 'c.consent_id')
+                            .leftJoin('src.field_entries as fe',
+                                'c.entry_id', 'fe.entry_id')
+                            .whereColumn(
+                                'cc.version_id',
+                                'v.version_id'
+                            )
+                            .whereRaw(`
+                                (
+                                    c.consent_id IS NULL
+                                    OR c.granted IS DISTINCT FROM TRUE
+                                    OR c.withdrawn_at IS NOT NULL
+                                    OR c.scope IS NULL
+                                    OR c.scope NOT IN (
+                                        'story', 'story and photo'
+                                    )
+                                    OR c.is_minor IS NULL
+                                    OR (
+                                        c.is_minor = TRUE
+                                        AND (
+                                            c.guardian_authorized
+                                                IS DISTINCT FROM TRUE
+                                            OR NULLIF(
+                                                TRIM(c.guardian_reference),
+                                                ''
+                                            ) IS NULL
+                                        )
+                                    )
+                                    OR fe.entry_id IS NULL
+                                    OR fe.review_status
+                                        IS DISTINCT FROM 'approved'
+                                    OR fe.project_id
+                                        IS DISTINCT FROM cp.project_id
+                                )
+                            `);
+                    });
             })
             .orderBy('p.name');
 
