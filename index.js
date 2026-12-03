@@ -10,7 +10,14 @@ const PgSession = require('connect-pg-simple')(session);
 
 let app = express();
 
-app.use(bodyParser.urlencoded({ extended: true}));
+app.use('/field/submit', bodyParser.urlencoded({
+    extended: true,
+    limit: '2mb'
+}));
+
+// Allow larger submissions containing compressed photos.
+
+app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
 
 app.set('view engine', 'ejs');
