@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> | SRCA</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+</head>
+
+<body>
+    <div class="admin-layout">
+
+        <%- include('sidebar') %>
+
+        <main class="admin-main">
+
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 20px 32px; background: #fcfaf4; border-bottom: 1px solid #d9d5c9;">
+                <span>Staff Portal / AI Assistant</span>
+                <a href="/admin" class="admin-button">Dashboard</a>
+            </div>
+
+            <div class="admin-content">
+
+                <div class="admin-welcome">
+                    <div class="label">Intelligent Assistance</div>
+                    <h1>AI Assistant</h1>
+                    <p>Classify inquiries, draft responses and prepare donor updates using artificial intelligence.</p>
+                </div>
+
+                <section class="admin-panel">
+
+                    <h2>Generate AI Assistance</h2>
+
+                    <p style="margin-bottom: 20px;">
+                        Select a task and provide relevant, non-sensitive information.
+                    </p>
+
+                    <form action="/admin/ai-assistant/generate" method="POST">
+
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                        <div class="form-group">
+                            <label>AI Task</label>
+
+                            <select name="task" required>
+                                <option value="">Select a task</option>
+
+                                <option value="triage" <%= task === 'triage' ? 'selected' : '' %>>
+                                    Inquiry Classification
+                                </option>
+
+                                <option value="reply" <%= task === 'reply' ? 'selected' : '' %>>
+                                    Draft Inquiry Response
+                                </option>
+
+                                <option value="donor" <%= task === 'donor' ? 'selected' : '' %>>
+                                    Generate Donor Update
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Information for AI</label>
+<p style="font-size: 13px; color: #62665d;">
+    Required for inquiry classification and draft replies.
+    Donor updates automatically use approved database results.
+</p>
+
+                            <textarea name="input"
+                                      rows="8"
+                                      maxlength="4000"
+                                      placeholder="Enter an anonymized inquiry or approved project results..."
+                                      ><%= input %></textarea>
+                        </div>
+
+                        <div style="background: #fff0d5; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                            <strong>Privacy and Human Review</strong>
+                            <p>Do not include names, emails, phone numbers, beneficiary information or other sensitive personal data. All generated content must be reviewed by staff before use.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" name="privacy_confirmed" required>
+                                I confirm that the information is anonymized and appropriate to share with the AI provider.
+                            </label>
+                        </div>
+
+                        <button type="submit" class="admin-button">
+                            Generate AI Response
+                        </button>
+
+                    </form>
+
+                </section>
+
+                <% if (error) { %>
+                    <section class="admin-panel">
+                        <p style="color: #a83232;">
+                            <%= error %>
+                        </p>
+                    </section>
+                <% } %>
+
+                <% if (result) { %>
+
+                    <section class="admin-panel">
+
+                        <h2>AI Generated Result</h2>
+
+                        <p style="color: #936500; margin-bottom: 15px;">
+                            Draft only — requires human review.
+                        </p>
+
+                        <div style="white-space: pre-wrap; overflow-wrap: anywhere; background: #f7f7f2; padding: 20px; border-radius: 8px; line-height: 1.7;"><%= result %></div>
+
+                    </section>
+
+                <% } %>
+
+            </div>
+
+        </main>
+
+    </div>
+</body>
+</html>
