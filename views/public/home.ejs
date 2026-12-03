@@ -167,7 +167,7 @@
             <div class="wrap">
 
                 <div class="label">
-                    Impact / Historical kickoff figures
+                    Impact / Our results
                 </div>
 
                 <h2><%= content.contentField12 %></h2>
@@ -175,31 +175,24 @@
                 <div class="grid">
 
                     <div>
-
-                        <strong>977</strong>
-
+                        <strong><%= impactStats.children.value %></strong>
                         <small>Children supported</small>
-
+                        <small>As of <%= impactStats.children.asOfDate %></small>
                     </div>
 
                     <div>
-
-                        <strong>105</strong>
-
+                        <strong><%= impactStats.wash.value %></strong>
                         <small>WASH stations</small>
-
+                        <small>As of <%= impactStats.wash.asOfDate %></small>
                     </div>
 
                     <div>
-
-                        <strong>110</strong>
-
+                        <strong><%= impactStats.employees.isEstimate ? '~' : '' %><%= impactStats.employees.value %></strong>
                         <small>Local employees</small>
-
+                        <small>As of <%= impactStats.employees.asOfDate %></small>
                     </div>
 
                 </div>
-
                 <br>
 
                 <a href="/impact-map" class="button impact-map-link">

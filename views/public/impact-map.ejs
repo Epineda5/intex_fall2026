@@ -103,25 +103,26 @@
                 <div class="grid">
 
                     <div>
-                        <strong>977</strong>
+                        <strong><%= impactStats.children.value %></strong>
                         <p><%= content.contentField10 %></p>
+                        <small>As of <%= impactStats.children.asOfDate %></small>
                     </div>
 
                     <div>
-                        <strong>105</strong>
+                        <strong><%= impactStats.wash.value %></strong>
                         <p><%= content.contentField11 %></p>
+                        <small>As of <%= impactStats.wash.asOfDate %></small>
                     </div>
 
                     <div>
-                        <strong>110</strong>
+                        <strong><%= impactStats.employees.isEstimate ? '~' : '' %><%= impactStats.employees.value %></strong>
                         <p><%= content.contentField12 %></p>
+                        <small>As of <%= impactStats.employees.asOfDate %></small>
                     </div>
 
                 </div>
-
                 <small>
-                    Reported by Solomon Rise &amp; Care,
-                    November 2026.
+                    Reported by Solomon Rise &amp; Care.
                 </small>
 
             </div>

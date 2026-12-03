@@ -195,35 +195,30 @@
                 <div class="grid">
 
                     <div>
-
-                        <strong>977</strong>
-
+                        <strong><%= impactStats.children.value %></strong>
                         <h3><%= content.contentField14 %></h3>
-
+                        <small>As of <%= impactStats.children.asOfDate %></small>
                     </div>
 
                     <div>
-
-                        <strong>105</strong>
-
+                        <strong><%= impactStats.wash.value %></strong>
                         <h3><%= content.contentField15 %></h3>
-
+                        <small>As of <%= impactStats.wash.asOfDate %></small>
                     </div>
 
                     <div>
-
-                        <strong>110</strong>
-
+                        <strong><%= impactStats.employees.isEstimate ? '~' : '' %><%= impactStats.employees.value %></strong>
                         <h3><%= content.contentField16 %></h3>
-
+                        <small>As of <%= impactStats.employees.asOfDate %></small>
                     </div>
 
                 </div>
 
+
                 <!-- The shared counter script animates these numbers. -->
 
                 <p>
-                    Reported by Solomon Rise & Care, November 2026.
+                    Reported by Solomon Rise & Care.
                 </p>
 
                 <a href="/impact-map"
