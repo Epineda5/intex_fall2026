@@ -913,3 +913,45 @@
     align-items: center;
     gap: 10px;
 }
+
+/* Clickable admin controls */
+.admin-layout summary,
+.admin-layout button,
+.admin-layout a,
+.admin-layout select,
+.admin-layout input[type="checkbox"] {
+    cursor: pointer;
+}
+
+/* Default cursor for non-interactive text */
+.admin-layout {
+    cursor: default;
+}
+
+.admin-layout h1,
+.admin-layout h2,
+.admin-layout h3,
+.admin-layout p,
+.admin-layout label,
+.admin-layout span,
+.admin-layout strong {
+    cursor: default;
+}
+
+/* Text entry fields */
+.admin-layout input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+.admin-layout textarea {
+    cursor: text;
+}
+
+/* Clickable elements and their contents */
+.admin-layout a,
+.admin-layout button,
+.admin-layout summary,
+.admin-layout select,
+.admin-layout a *,
+.admin-layout button *,
+.admin-layout summary *,
+.admin-layout input[type="checkbox"] {
+    cursor: pointer;
+}

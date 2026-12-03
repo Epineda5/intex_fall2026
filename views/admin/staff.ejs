@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Management | SRCA</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <%- include('sidebar') %>
+
+        <main class="admin-main">
+            <div class="admin-content">
+                <h1>Staff Management</h1>
+                <p>Manage staff accounts, permissions and security.</p>
+
+                <section class="admin-panel">
+                    <h2>Create Staff Account</h2>
+
+                    <form action="/admin/staff/create" method="POST">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" name="display_name" maxlength="120" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Email Address</label>
+                                <input type="email" name="email" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Initial Password</label>
+                                <input type="password" name="password" minlength="12" autocomplete="new-password" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Role</label>
+                                <select name="role" required>
+                                    <option value="viewer">Viewer</option>
+                                    <option value="editor">Editor</option>
+                                    <option value="admin">Administrator</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <p>New staff must configure MFA when they first sign in.</p>
+
+                        <button type="submit" class="btn btn-primary">
+                            Create Staff Account
+                        </button>
+                    </form>
+                </section>
+
+                <section class="admin-panel">
+                    <h2>Staff Accounts (<%= staff.length %>)</h2>
+
+                    <% staff.forEach(member => { %>
+                        <div style="border:1px solid #ddd; border-radius:10px; padding:20px; margin:16px 0;">
+
+                            <h3><%= member.display_name %></h3>
+                            <p><%= member.email %></p>
+
+                            <p>
+                                <strong>Role:</strong> <%= member.role %>
+                                |
+                                <strong>Status:</strong> <%= member.active ? 'Active' : 'Inactive' %>
+                                |
+                                <strong>MFA:</strong> <%= member.mfa_enabled ? 'Enabled' : 'Enrollment Required' %>
+                            </p>
+
+                            <% if (member.user_id === currentUser.id) { %>
+                                <p><strong>Your Account</strong></p>
+                            <% } else { %>
+                                <details>
+                                    <summary>Edit Staff Account</summary>
+
+                                    <form action="/admin/staff/<%= member.user_id %>/update" method="POST" style="margin-top:16px;">
+
+                                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                                        <div class="form-grid">
+                                            <div class="form-group">
+                                                <label>Full Name</label>
+                                                <input type="text" name="display_name" value="<%= member.display_name %>" required>
+                                            </div>
+
+                                            <div class="form-group">
+                                                <label>Role</label>
+                                                <select name="role">
+                                                    <% ['admin', 'editor', 'viewer'].forEach(role => { %>
+                                                        <option value="<%= role %>" <%= member.role === role ? 'selected' : '' %>>
+                                                            <%= role %>
+                                                        </option>
+                                                    <% }); %>
+                                                </select>
+                                            </div>
+
+                                            <div class="form-group">
+                                                <label>
+                                                    <input type="checkbox" name="active" <%= member.active ? 'checked' : '' %>>
+                                                    Active Account
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <button type="submit" class="btn btn-primary">
+                                            Save Changes
+                                        </button>
+                                    </form>
+                                </details>
+                            <% } %>
+                        </div>
+                    <% }); %>
+                </section>
+
+                <section class="admin-panel">
+                    <h2>Role Permissions</h2>
+                    <p><strong>Administrator:</strong> Full administrative access, staff management and audit logs.</p>
+                    <p><strong>Editor:</strong> Manage content, CRM records and field submissions.</p>
+                    <p><strong>Viewer:</strong> Read-only access to permitted administrative pages.</p>
+                </section>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

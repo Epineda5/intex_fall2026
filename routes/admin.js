@@ -5,6 +5,7 @@ const db = require('../config/db');
 const { requireRole } = require('../middleware/auth');
 const { pages: websitePages, getDefaults } = require('../config/website-content');
 const { generateAIResponse } = require('../utils/gemini');
+const bcrypt = require('bcryptjs');
 
 const statuses = [
     'new',
@@ -2789,10 +2790,148 @@ if (
     }
 });
 
+// STAFF MANAGEMENT
+
+router.get('/staff', adminOnly, async (req, res, next) => {
+    try {
+        const staff = await db('src.staff_users as s')
+            .join('src.roles as r', 's.role_id', 'r.role_id')
+            .select(
+                's.user_id',
+                's.display_name',
+                's.email',
+                's.active',
+                's.mfa_enabled',
+                'r.name as role'
+            )
+            .orderBy('s.display_name');
+
+        res.render('admin/staff', {
+            title: 'Staff Management',
+            activePage: 'staff',
+            staff
+        });
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post('/staff/create', adminOnly, async (req, res, next) => {
+    try {
+        const name = clean(req.body.display_name);
+        const email = clean(req.body.email).toLowerCase();
+        const password = String(req.body.password || '');
+        const role = clean(req.body.role);
+
+        if (
+            !name || name.length > 120 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+            email.length > 254 ||
+            password.length < 12 ||
+            Buffer.byteLength(password, 'utf8') > 72 ||
+            !['admin', 'editor', 'viewer'].includes(role)
+        ) {
+            return res.status(400).send('Invalid staff information.');
+        }
+
+        const existing = await table('staff_users')
+            .whereRaw('LOWER(email) = ?', [email])
+            .first();
+
+        if (existing) {
+            return res.status(409).send('This email is already registered.');
+        }
+
+        const selectedRole = await table('roles')
+            .where('name', role)
+            .first();
+
+        if (!selectedRole) {
+            return res.status(400).send('Role is unavailable.');
+        }
+
+        const passwordHash = await bcrypt.hash(password, 12);
+
+        const [staff] = await table('staff_users')
+            .insert({
+                display_name: name,
+                email,
+                password_hash: passwordHash,
+                role_id: selectedRole.role_id,
+                active: true,
+                mfa_enabled: false,
+                mfa_secret_encrypted: null
+            })
+            .returning('user_id');
+
+        await audit(req, 'create', 'staff_user', staff.user_id, {
+            role
+        });
+
+        res.redirect('/admin/staff');
+    } catch (err) {
+        if (err.code === '23505') {
+            return res.status(409).send('This email is already registered.');
+        }
+        next(err);
+    }
+});
+
+router.post('/staff/:id/update', adminOnly, async (req, res, next) => {
+    try {
+        const id = req.params.id;
+        const name = clean(req.body.display_name);
+        const role = clean(req.body.role);
+        const active = req.body.active === 'on';
+
+        if (
+            !name || name.length > 120 ||
+            !['admin', 'editor', 'viewer'].includes(role)
+        ) {
+            return res.status(400).send('Invalid staff information.');
+        }
+
+        if (id === req.session.user.id &&
+            (!active || role !== 'admin')) {
+            return res.status(400).send(
+                'You cannot deactivate or demote your own account.'
+            );
+        }
+
+        const selectedRole = await table('roles')
+            .where('name', role)
+            .first();
+
+        if (!selectedRole) {
+            return res.status(400).send('Role is unavailable.');
+        }
+
+        const updated = await table('staff_users')
+            .where('user_id', id)
+            .update({
+                display_name: name,
+                role_id: selectedRole.role_id,
+                active
+            });
+
+        if (!updated) {
+            return res.status(404).send('Staff account not found.');
+        }
+
+        await audit(req, 'update', 'staff_user', id, {
+            role,
+            active
+        });
+
+        res.redirect('/admin/staff');
+    } catch (err) {
+        next(err);
+    }
+});
+
 // REMAINING ADMIN PAGES
 
 const pages = [
-    ['staff', 'Staff Management'],
     ['audit-log', 'Audit Log']
 ];
 
