@@ -692,3 +692,44 @@ textarea:focus-visible,
     font-size: 14px;
     overflow-wrap: anywhere;
 }
+
+/* Keep mobile form inputs at a stable size. */
+@media screen and (max-width: 768px) {
+    html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        scroll-behavior: auto;
+    }
+
+    input,
+    select,
+    textarea {
+        font-size: 17px !important;
+    }
+
+    body {
+        overflow-x: hidden;
+    }
+}
+
+/* Prevent accidental replacement of unconfirmed photos. */
+.photo-upload:has(#field-photo:disabled)
+label[for="field-photo"] {
+    pointer-events: none;
+    opacity: 0.5;
+}
+
+#confirm-photo-consent {
+    display: block;
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px;
+    background: #263c36;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+#confirm-photo-consent[hidden] {
+    display: none !important;
+}

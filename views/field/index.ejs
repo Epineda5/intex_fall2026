@@ -412,13 +412,23 @@
                         <strong>Add Project Photo</strong>
 
                         <label for="field-photo" class="secondary-button">
-                            Take or Choose Photo
+                            Upload Photo
                         </label>
 
                         <input type="file"
                                id="field-photo"
                                accept="image/*"
 
+                               class="visually-hidden">
+
+                        <label for="camera-photo" class="secondary-button">
+                            Take Photo
+                        </label>
+
+                        <input type="file"
+                               id="camera-photo"
+                               accept="image/*"
+                               capture="environment"
                                class="visually-hidden">
 
                         <p class="form-hint">

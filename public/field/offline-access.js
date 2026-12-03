@@ -53,6 +53,12 @@ async function prepareOfflineAccess() {
                 });
 
             offlineForm.querySelector('#field-photo').disabled = false;
+
+            const cameraInput = offlineForm.querySelector('#camera-photo');
+
+            if (cameraInput) {
+                cameraInput.disabled = false;
+            }
             offlineForm.querySelector('#photo-status').textContent = '';
 
 

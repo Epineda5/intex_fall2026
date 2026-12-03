@@ -420,6 +420,10 @@ function clearPhoto() {
 
     photoInput.value = '';
 
+    if (cameraInput) {
+        cameraInput.value = '';
+    }
+
     photoPreview.removeAttribute('src');
     photoPreview.hidden = true;
 
@@ -436,9 +440,11 @@ function clearPhoto() {
 
 
 // Process the selected photo.
-photoInput.addEventListener('change', async () => {
+const cameraInput = document.getElementById('camera-photo');
 
-    const file = photoInput.files[0];
+async function processSelectedPhoto(event) {
+
+    const file = event.target.files[0];
 
     if (!file) {
         return;
@@ -448,6 +454,7 @@ photoInput.addEventListener('change', async () => {
 
     processingPhoto = true;
     compressedPhoto = null;
+    renderCompletedPhotos();
 
     photoPreview.hidden = true;
     photoConsent.hidden = true;
@@ -499,15 +506,25 @@ photoInput.addEventListener('change', async () => {
 
             processingPhoto = false;
             submitButton.disabled = savingEntry;
+            renderCompletedPhotos();
 
         }
 
     }
 
+}
+
+photoInput.addEventListener('change', processSelectedPhoto);
+
+if (cameraInput) {
+    cameraInput.addEventListener('change', processSelectedPhoto);
+}
+
+
+removePhoto.addEventListener('click', () => {
+    clearPhoto();
+    renderCompletedPhotos();
 });
-
-
-removePhoto.addEventListener('click', clearPhoto);
 
 
 // Show guardian consent when children are present.
@@ -652,7 +669,8 @@ addAnotherPhoto.id = 'confirm-photo-consent';
 addAnotherPhoto.className = 'secondary-button';
 addAnotherPhoto.textContent = 'Confirm Photo & Consent';
 
-photoConsent.after(photoList, addAnotherPhoto);
+photoConsent.appendChild(addAnotherPhoto);
+photoConsent.after(photoList);
 
 // Display saved photos and allow individual removal.
 function renderCompletedPhotos() {
@@ -687,7 +705,24 @@ function renderCompletedPhotos() {
         photoList.appendChild(card);
     });
 
-    photoInput.disabled = completedPhotos.length >= 3;
+    photoInput.disabled =
+        completedPhotos.length >= 3 ||
+        processingPhoto ||
+        Boolean(compressedPhoto);
+
+    if (cameraInput) {
+        cameraInput.disabled = photoInput.disabled;
+    }
+
+    addAnotherPhoto.hidden = !compressedPhoto || processingPhoto;
+
+    const photoLabel = document.querySelector('label[for="field-photo"]');
+
+    if (photoLabel) {
+        photoLabel.textContent = completedPhotos.length === 0
+            ? 'Upload Photo'
+            : 'Upload Another Photo';
+    }
 
     addAnotherPhoto.disabled = completedPhotos.length >= 3;
 
