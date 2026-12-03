@@ -150,6 +150,48 @@
 
                             <p><%= entry.notes || 'No notes provided.' %></p>
 
+                            <% if (canEdit) { %>
+
+                                <h3>Submitted Photos</h3>
+
+                                <% if (entry.photos && entry.photos.length) { %>
+
+                                    <div style="display: flex;
+                                                flex-wrap: wrap;
+                                                gap: 16px;
+                                                margin: 16px 0;">
+
+                                        <% entry.photos.forEach(photo => { %>
+
+                                            <a href="/admin/field-reviews/photos/<%= photo.photo_id %>"
+                                               target="_blank"
+                                               rel="noopener noreferrer">
+
+                                                <img
+                                                    src="/admin/field-reviews/photos/<%= photo.photo_id %>"
+                                                    alt="Submitted field activity"
+                                                    loading="lazy"
+                                                    style="width: 100%;
+                                                           max-width: 320px;
+                                                           border-radius: 10px;
+                                                           border: 1px solid #d9d5c9;">
+
+                                            </a>
+
+                                        <% }); %>
+
+                                    </div>
+
+                                <% } else { %>
+
+                                    <p>No uploaded photos.</p>
+
+                                <% } %>
+
+                            <% } %>
+
+
+
                             <% if (entry.review_status === 'pending' && canEdit) { %>
 
                                 <form method="POST"

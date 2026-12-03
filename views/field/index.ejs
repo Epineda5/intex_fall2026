@@ -17,6 +17,7 @@
     <script src="/field/pwa.js" defer></script>
 <script src="/field/offline-access.js" defer></script>
 <script src="/field/entry-types.js" defer></script>
+<script src="/field/queue-details.js" defer></script>
 </head>
 
 <body>
@@ -593,6 +594,11 @@
             <% } %>
 
             <% entries.forEach(entry => { %>
+    <a class="submission-details-link"
+       href="/field/entries/<%= entry.entry_id %>">
+        View Details &rarr;
+    </a>
+
 
                 <article class="field-entry">
 

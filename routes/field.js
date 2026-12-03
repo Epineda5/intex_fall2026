@@ -2,6 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
 const db = require('../config/db');
+const { parsePhoto, savePhoto } = require('../utils/field-upload');
 const { requireRole } = require('../middleware/auth');
 
 // Only authorized staff can access the field app.
@@ -70,14 +71,37 @@ router.get('/', async (req, res, next) => {
 
 
 // Get a fresh session token before synchronization.
-router.get('/sync-session', (req, res) => {
+router.get('/sync-session', async (req, res, next) => {
 
-    res.set('Cache-Control', 'no-store');
+    try {
 
-    res.json({
-        user: String(req.session.user.id),
-        csrf: req.session.csrfToken
-    });
+        res.set('Cache-Control', 'no-store');
+
+
+
+        const photoReady = await db.schema.withSchema('src').hasColumn(
+            'photos', 'image_data'
+        );
+
+        const activityReady = await db.schema.withSchema('src').hasColumn(
+            'field_entries', 'entry_type'
+        );
+
+        const consentReady = await db.schema.withSchema('src').hasColumn(
+            'consents', 'guardian_authorized'
+        );
+
+        res.json({
+            user: String(req.session.user.id),
+            csrf: req.session.csrfToken,
+            photo_upload_supported: photoReady && consentReady,
+            activity_fields_supported: activityReady,
+            story_consent_supported: consentReady && activityReady
+        });
+
+    } catch (err) {
+        next(err);
+    }
 
 });
 
@@ -99,6 +123,32 @@ router.post('/submit', async (req, res, next) => {
             longitude
         } = req.body;
 
+        const photo = parsePhoto(req.body.photo);
+
+        const { pillar, entry_type } = req.body;
+
+        const allowedTypes = [
+            'visit',
+            'people_served',
+            'business_metrics',
+            'story'
+        ];
+
+        const pillarNames = {
+            education: 'Education',
+            basic_needs: 'Clean Water & Shelter',
+            job_creation: 'Job Creation'
+        };
+
+        // Validate the selected activity fields.
+        if (
+            !Object.hasOwn(pillarNames, pillar) ||
+            !allowedTypes.includes(entry_type)
+        ) {
+            return res.status(400).json({
+                error: 'Invalid pillar or entry type.'
+            });
+        }
         const amount = Number(value);
 
         // Validate the recorded metric.
@@ -194,6 +244,22 @@ router.post('/submit', async (req, res, next) => {
 
             }
 
+            // Verify that the project belongs to the selected pillar.
+            const selectedPillar = await trx('src.pillars')
+                .where('pillar_id', project.pillar_id)
+                .first();
+
+            if (
+                !selectedPillar ||
+                selectedPillar.name.trim().toLowerCase() !==
+                pillarNames[pillar].toLowerCase()
+            ) {
+                throw Object.assign(
+                    new Error('Project and pillar do not match.'),
+                    { status: 400 }
+                );
+            }
+
             // Save the captured GPS location.
             const [location] = await trx('src.locations')
                 .insert({
@@ -208,6 +274,7 @@ router.post('/submit', async (req, res, next) => {
 
                 entry_id: entry_id,
                 project_id: project.project_id,
+                entry_type: entry_type,
                 user_id: req.session.user.id,
                 location_id: location.location_id,
                 observed_at: observed,
@@ -227,18 +294,173 @@ router.post('/submit', async (req, res, next) => {
 
             });
 
+            // Save the photo and consent in the same transaction.
+            await savePhoto(trx, entry_id, photo);
+
+            // Record consent for submitted stories.
+            if (entry_type === 'story') {
+
+                const {
+                    story_person,
+                    story_permission,
+                    story_child,
+                    story_guardian,
+                    story_guardian_permission,
+                    story_consent_date
+                } = req.body;
+
+                const isMinor = story_child === 'true' ||
+                                story_child === 'on';
+
+                const authorized =
+                    story_guardian_permission === 'true' ||
+                    story_guardian_permission === 'on';
+
+                const person = String(story_person || '').trim();
+                const guardian = String(story_guardian || '').trim();
+                const consentDate = new Date(story_consent_date);
+
+                if (
+                    !person ||
+                    person.length > 120 ||
+                    !['true', 'on'].includes(story_permission) ||
+                    !Number.isFinite(consentDate.getTime()) ||
+                    (isMinor && (!guardian ||
+                        guardian.length > 120 || !authorized))
+                ) {
+                    throw Object.assign(
+                        new Error('Valid story consent is required.'),
+                        { status: 400 }
+                    );
+                }
+
+                await trx('src.consents').insert({
+                    entry_id,
+                    subject_reference: person,
+                    scope: 'story',
+                    granted: true,
+                    recorded_at: consentDate,
+                    is_minor: isMinor,
+                    guardian_reference: isMinor ? guardian : null,
+                    guardian_authorized: isMinor && authorized
+                });
+            }
+
         });
 
         // Confirm that the database transaction succeeded.
+        // Verify the stored entry before confirming synchronization.
+        const savedEntry = await db('src.field_entries')
+            .where({
+                entry_id,
+                user_id: req.session.user.id
+            })
+            .first();
+
+        const savedPhoto = photo
+            ? await db('src.photos')
+                .where({ entry_id })
+                .whereNotNull('image_data')
+                .first()
+            : null;
+
+        const savedStory = entry_type === 'story'
+            ? await db('src.consents')
+                .where({
+                    entry_id,
+                    scope: 'story',
+                    granted: true
+                })
+                .whereNull('withdrawn_at')
+                .first()
+            : null;
+
+        const activitySaved = Boolean(
+            savedEntry &&
+            savedEntry.entry_type === entry_type &&
+            String(savedEntry.project_id) === String(project_id)
+        );
+
+        const photoSaved = !photo || Boolean(
+            savedPhoto &&
+            Buffer.isBuffer(savedPhoto.image_data) &&
+            savedPhoto.image_data.equals(photo.image)
+        );
+
+        const storySaved =
+            entry_type !== 'story' || Boolean(savedStory);
+
         res.json({
-            saved: true,
-            entry_id
+            saved: activitySaved && photoSaved && storySaved,
+            entry_id,
+            activity_fields_saved: activitySaved,
+            photo_saved: photoSaved,
+            story_consent_saved: storySaved
         });
 
     } catch (err) {
 
         next(err);
 
+    }
+
+});
+
+
+// Retrieve the details of a submitted field entry.
+router.get('/entries/:id', async (req, res, next) => {
+
+    try {
+
+        const entry = await db('src.field_entries as e')
+            .join('src.projects as p',
+                'e.project_id', 'p.project_id')
+            .join('src.pillars as pl',
+                'p.pillar_id', 'pl.pillar_id')
+            .join('src.locations as l',
+                'e.location_id', 'l.location_id')
+            .where('e.entry_id', req.params.id)
+            .where('e.user_id', req.session.user.id)
+            .select(
+                'e.*',
+                'p.name as project_name',
+                'pl.name as pillar_name',
+                'l.name as location_name',
+                'l.latitude',
+                'l.longitude'
+            )
+            .first();
+
+        // Staff can only view their own submissions.
+        if (!entry) {
+            return res.status(404).send('Entry not found.');
+        }
+
+        const metrics = await db('src.metric_values as mv')
+            .join('src.metric_types as mt',
+                'mv.metric_type_id', 'mt.metric_type_id')
+            .where('mv.entry_id', entry.entry_id)
+            .select('mt.name', 'mt.unit', 'mv.value');
+
+        const photos = await db('src.photos')
+            .where('entry_id', entry.entry_id)
+            .whereNotNull('image_data')
+            .select('photo_id', 'image_data', 'captured_at');
+
+        const consents = await db('src.consents')
+            .where('entry_id', entry.entry_id);
+
+        res.set('Cache-Control', 'no-store');
+
+        res.render('field/details', {
+            entry,
+            metrics,
+            photos,
+            consents
+        });
+
+    } catch (err) {
+        next(err);
     }
 
 });

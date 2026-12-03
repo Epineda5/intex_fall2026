@@ -85,6 +85,7 @@ async function prepareOfflineAccess() {
 <script src="/field/sync.js" defer></script>
 <script src="/field/field.js" defer></script>
 <script src="/field/entry-types.js" defer></script>
+<script src="/field/queue-details.js" defer></script>
 </head>
 <body>
 

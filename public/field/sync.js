@@ -39,6 +39,7 @@ async function updateQueue(message) {
 
         const article = document.createElement('article');
         article.className = 'queue-item';
+        article.dataset.entryId = entry.entry_id;
 
         const heading = document.createElement('div');
         heading.className = 'entry-heading';

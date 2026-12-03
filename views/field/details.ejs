@@ -1,0 +1,275 @@
+cat > views/field/details.ejs <<'EOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Submission Details | SRCA</title>
+
+    <link rel="stylesheet" href="/field/field.css">
+
+    <style>
+        .details-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .details-card {
+            background: #fffdf7;
+            border: 1px solid #d9d5c9;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .detail-row {
+            padding: 12px 0;
+            border-bottom: 1px solid #e8e5dc;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            display: block;
+            color: #62645b;
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 16px;
+            overflow-wrap: anywhere;
+        }
+
+        .submitted-photo {
+            width: 100%;
+            height: auto;
+            border-radius: 12px;
+            margin-top: 12px;
+        }
+
+        .back-link {
+            display: inline-block;
+            color: #263c36;
+            font-weight: 600;
+            padding: 12px 0;
+            text-decoration: none;
+        }
+
+        .review-badge {
+            display: inline-block;
+            background: #e3eee5;
+            color: #263c36;
+            padding: 8px 14px;
+            border-radius: 20px;
+            text-transform: capitalize;
+        }
+
+        .notes-text {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="details-container">
+
+    <a class="back-link" href="/field/#my-entries">
+        &larr; My Submissions
+    </a>
+
+    <h1>Submission Details</h1>
+
+    <p class="review-badge">
+        <%= entry.review_status === 'pending'
+            ? 'Pending Review'
+            : entry.review_status %>
+    </p>
+
+    <section class="details-card">
+
+        <h2>Activity Details</h2>
+
+        <div class="detail-row">
+            <span class="detail-label">Project or Business</span>
+            <span class="detail-value">
+                <%= entry.project_name %>
+            </span>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Pillar</span>
+            <%= entry.pillar_name %>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Entry Type</span>
+
+            <% const types = {
+                visit: 'Project Visit',
+                people_served: 'People Served',
+                business_metrics: 'Business Metrics',
+                story: 'Story'
+            }; %>
+
+            <%= types[entry.entry_type] || 'Not recorded' %>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Visit Date and Time</span>
+            <%= new Date(entry.observed_at).toLocaleString(
+                'en-US',
+                { timeZone: 'Pacific/Guadalcanal' }
+            ) %>
+            (Solomon Islands time)
+        </div>
+
+        <% metrics.forEach(metric => { %>
+            <div class="detail-row">
+                <span class="detail-label">
+                    <%= metric.name %>
+                </span>
+
+                <strong>
+                    <%= metric.value %> <%= metric.unit %>
+                </strong>
+            </div>
+        <% }); %>
+
+        <div class="detail-row">
+            <span class="detail-label">Field Notes</span>
+            <p class="notes-text">
+                <%= entry.notes || 'No notes recorded.' %>
+            </p>
+        </div>
+
+    </section>
+
+    <section class="details-card">
+
+        <h2>Location</h2>
+
+        <div class="detail-row">
+            <span class="detail-label">Community</span>
+            <%= entry.location_name %>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Latitude</span>
+            <%= entry.latitude %>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Longitude</span>
+            <%= entry.longitude %>
+        </div>
+
+    </section>
+
+    <section class="details-card">
+
+        <h2>Submitted Photos</h2>
+
+        <% if (photos.length === 0) { %>
+
+            <p>No photos submitted.</p>
+
+        <% } else { %>
+
+            <% photos.forEach(photo => { %>
+
+                <img
+                    class="submitted-photo"
+                    src="data:image/jpeg;base64,<%= photo.image_data.toString('base64') %>"
+                    alt="Submitted field activity photo"
+                    loading="lazy"
+                >
+
+            <% }); %>
+
+        <% } %>
+
+    </section>
+
+    <section class="details-card">
+
+        <h2>Consent Records</h2>
+
+        <% if (consents.length === 0) { %>
+
+            <p>No consent records attached.</p>
+
+        <% } else { %>
+
+            <% consents.forEach(consent => { %>
+
+                <div class="detail-row">
+
+                    <strong>
+                        <%= consent.subject_reference %>
+                    </strong>
+
+                    <p>Scope: <%= consent.scope %></p>
+
+                    <p>
+                        Permission:
+                        <%= consent.withdrawn_at
+                            ? 'Withdrawn'
+                            : consent.granted
+                                ? 'Granted'
+                                : 'Not granted' %>
+                    </p>
+
+                    <p>
+                        Recorded:
+                        <%= new Date(consent.recorded_at)
+                            .toLocaleDateString('en-US') %>
+                    </p>
+
+                    <% if (consent.is_minor) { %>
+
+                        <p>
+                            Guardian:
+                            <%= consent.guardian_reference || 'Not recorded' %>
+                        </p>
+
+                        <p>
+                            Guardian permission:
+                            <%= consent.guardian_authorized
+                                ? 'Granted'
+                                : 'Not granted' %>
+                        </p>
+
+                    <% } %>
+
+                </div>
+
+            <% }); %>
+
+        <% } %>
+
+    </section>
+
+    <% if (entry.review_notes) { %>
+
+        <section class="details-card">
+            <h2>Reviewer Feedback</h2>
+            <p class="notes-text"><%= entry.review_notes %></p>
+        </section>
+
+    <% } %>
+
+    <a class="back-link" href="/field/#my-entries">
+        &larr; Back to My Submissions
+    </a>
+
+</main>
+
+</body>
+</html>
+EOF

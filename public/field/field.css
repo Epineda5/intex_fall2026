@@ -639,3 +639,19 @@ textarea:focus-visible,
     }
 
 }
+
+.submission-details-link {
+    display: block;
+    padding: 12px 16px;
+    margin: 10px 0;
+    background: #e3eee5;
+    color: #263c36;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+}
+
+.submission-details-link:hover {
+    background: #d1e3d5;
+}

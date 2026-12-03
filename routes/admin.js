@@ -887,6 +887,28 @@ router.get('/crm/export', adminOnly, async (req, res) => {
 
 // FIELD ENTRY REVIEWS
 
+
+router.get('/field-reviews/photos/:id', canEdit, async (req, res, next) => {
+    try {
+        const photo = await db('src.photos')
+            .where('photo_id', req.params.id)
+            .select('image_data')
+            .first();
+
+        if (!photo || !photo.image_data) {
+            return res.status(404).send('Photo not found.');
+        }
+
+        res.set('Cache-Control', 'private, no-store');
+        res.set('X-Content-Type-Options', 'nosniff');
+        res.type('image/jpeg');
+        res.send(photo.image_data);
+
+    } catch (err) {
+        next(err);
+    }
+});
+
 router.get('/field-reviews', async (req, res, next) => {
     try {
         const status = req.query.status || 'all';
@@ -921,6 +943,24 @@ router.get('/field-reviews', async (req, res, next) => {
                 't.name',
                 't.unit'
             );
+
+
+        const photoSupported = await db.schema
+            .withSchema('src')
+            .hasColumn('photos', 'image_data');
+
+        const photos = photoSupported
+            ? await db('src.photos')
+                .whereIn('entry_id', entries.map(e => e.entry_id))
+                .whereNotNull('image_data')
+                .select('photo_id', 'entry_id', 'captured_at')
+            : [];
+
+        entries.forEach(entry => {
+            entry.photos = photos.filter(
+                photo => photo.entry_id === entry.entry_id
+            );
+        });
 
         entries.forEach(entry => {
             entry.metrics = metrics.filter(

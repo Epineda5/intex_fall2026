@@ -1,10 +1,11 @@
-const CACHE_NAME = 'srca-field-v7';
+const CACHE_NAME = 'srca-field-v9';
 
 const STATIC_FILES = [
     '/field/field.css',
     '/field/field.js',
     '/field/offline-db.js',
     '/field/sync.js',
+    '/field/queue-details.js',
     '/field/pwa.js',
     '/field/offline-access.js',
     '/field/entry-types.js',
