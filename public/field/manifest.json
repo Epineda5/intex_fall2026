@@ -2,7 +2,7 @@
     "id": "/field/",
     "name": "SRCA Field App",
     "short_name": "SRCA Field",
-    "description": "Record community activities and impact results.",
+    "description": "Record project activities, results and photos offline.",
     "start_url": "/field/",
     "scope": "/field/",
     "display": "standalone",

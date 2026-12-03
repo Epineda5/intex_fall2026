@@ -1,17 +1,20 @@
-const CACHE_NAME = 'srca-field-v2';
+const CACHE_NAME = 'srca-field-v7';
 
-// Cache the static application resources.
 const STATIC_FILES = [
     '/field/field.css',
     '/field/field.js',
     '/field/offline-db.js',
     '/field/sync.js',
     '/field/pwa.js',
+    '/field/offline-access.js',
+    '/field/entry-types.js',
     '/field/manifest.json',
+    '/field/offline.html',
     '/images/logo.png'
 ];
 
-// Install the service worker.
+
+// Download application files.
 self.addEventListener('install', event => {
 
     event.waitUntil(
@@ -22,54 +25,79 @@ self.addEventListener('install', event => {
 
 });
 
-// Remove outdated caches.
+
+// Remove outdated application files.
 self.addEventListener('activate', event => {
 
     event.waitUntil(
-        caches.keys()
-            .then(keys => Promise.all(
+
+        caches.keys().then(keys => {
+
+            return Promise.all(
+
                 keys.filter(key =>
                     key.startsWith('srca-field-') &&
                     key !== CACHE_NAME
                 ).map(key => caches.delete(key))
-            ))
-            .then(() => self.clients.claim())
+
+            );
+
+        }).then(() => self.clients.claim())
+
     );
 
 });
 
-// Serve cached resources when offline.
+
+// Support offline navigation and cached assets.
 self.addEventListener('fetch', event => {
 
-    const request = event.request;
-    const url = new URL(request.url);
+    const url = new URL(event.request.url);
 
     if (
-        request.method !== 'GET' ||
-        url.origin !== self.location.origin ||
-        !STATIC_FILES.includes(url.pathname)
+        event.request.method !== 'GET' ||
+        url.origin !== self.location.origin
     ) {
         return;
     }
 
-    event.respondWith(
-        caches.open(CACHE_NAME).then(async cache => {
+    if (
+        event.request.mode === 'navigate' &&
+        (
+            url.pathname === '/field/' ||
+            url.pathname === '/field'
+        )
+    ) {
 
-            const cached = await cache.match(request);
+        event.respondWith(
 
-            if (cached) {
-                return cached;
-            }
+            fetch(event.request).catch(async () => {
 
-            const response = await fetch(request);
+                const offlinePage = await caches.match(
+                    '/field/offline-recording'
+                );
 
-            if (response.ok) {
-                await cache.put(request, response.clone());
-            }
+                return offlinePage ||
+                    await caches.match('/field/offline.html');
 
-            return response;
+            })
 
-        })
-    );
+        );
+
+        return;
+
+    }
+
+    if (STATIC_FILES.includes(url.pathname)) {
+
+        event.respondWith(
+
+            caches.match(url.pathname).then(cached =>
+                cached || fetch(event.request)
+            )
+
+        );
+
+    }
 
 });
