@@ -85,6 +85,47 @@ router.get('/job-creation',
 router.get('/impact-map',
     renderManagedPage('impact-map', 'impact-map'));
 
+// PUBLIC IMPACT MAP AND COMMUNITY PROJECTS
+
+router.get('/api/impact-projects', async (req, res) => {
+    try {
+        const projects = await db('src.projects as p')
+            .join('src.pillars as pi',
+                'p.pillar_id', 'pi.pillar_id')
+            .leftJoin('src.locations as l',
+                'p.location_id', 'l.location_id')
+            .select(
+                'p.project_id',
+                'p.name as title',
+                'pi.code as program',
+                'p.description',
+                'l.name as location',
+                'l.latitude',
+                'l.longitude'
+            )
+            .whereExists(function () {
+                this.select(db.raw('1'))
+                    .from('src.content_pages as cp')
+                    .whereColumn(
+                        'cp.project_id',
+                        'p.project_id'
+                    )
+                    .where('cp.status', 'published');
+            })
+            .orderBy('p.name');
+
+        res.set('Cache-Control', 'no-store');
+        res.json(projects);
+
+    } catch (error) {
+        console.error('Error loading impact projects:', error);
+
+        res.status(500).json({
+            error: 'Unable to load project information.'
+        });
+    }
+});
+
 router.get('/businesses',
     renderManagedPage('businesses', 'businesses'));
 
