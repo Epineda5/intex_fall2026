@@ -65,20 +65,13 @@
 
         <section class="wrap contact-intro">
 
-            <div class="label">Contact us</div>
+    <div class="label"><%= content.heroLabel %></div>
 
-            <h1>
-                Meaningful change starts
-                with a conversation.
-            </h1>
+    <h1><%= content.heroTitle %></h1>
 
-            <p>
-                Whether you want to give, collaborate,
-                or share your skills, we'd love to hear
-                from you.
-            </p>
+    <p><%= content.heroDescription %></p>
 
-        </section>
+</section>
 
 
         <!-- 2. Main contact panel -->
@@ -98,19 +91,17 @@
                     <div class="contact-sidebar-content">
 
                         <div class="label">
-                            Let's work together
-                        </div>
+    <%= content.sidebarLabel %>
+</div>
 
-                        <h2>
-                            Your ideas.<br>
-                            Our shared purpose.
-                        </h2>
+<h2>
+    <%= content.sidebarTitle1 %><br>
+    <%= content.sidebarTitle2 %>
+</h2>
 
-                        <p>
-                            Every partnership begins with
-                            understanding how we can make
-                            a difference together.
-                        </p>
+<p>
+    <%= content.sidebarDescription %>
+</p>
 
                         <div class="contact-next">
 
@@ -818,9 +809,7 @@
 
             <div class="wrap">
 
-                <h3>
-                    Want to learn more before getting involved?
-                </h3>
+                <h3><%= content.resourcesTitle %></h3>
 
                 <div class="contact-resource-grid">
 

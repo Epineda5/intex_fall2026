@@ -5,87 +5,58 @@ const { getPublishedContent } = require('../utils/website-content');
 const router = express.Router();
 // Creates a router for our public website.
 
-router.get('/', async (req, res, next) => {
-    try {
-        const content = await getPublishedContent('home');
+// Public website content management
+function renderManagedPage(slug, template) {
+    return async (req, res, next) => {
+        try {
+            const content = await getPublishedContent(slug);
 
-        res.render('public/home', {
-            content
-        });
-    } catch (err) {
-        next(err);
-    }
-});
-// Displays our charity homepage.
+            res.render('public/' + template, {
+                content
+            });
+        } catch (err) {
+            next(err);
+        }
+    };
+}
 
-router.get('/our-work', (req, res) => {
-    res.render('public/ourwork');
-});
-// Displays the outwork.ejs page.
+router.get('/', renderManagedPage('home', 'home'));
 
-router.get('/education', (req, res) => {
-    res.render('public/education');
-});
-// Displays the education.ejs page.
+router.get('/about',
+    renderManagedPage('about', 'about'));
 
-router.get('/water-shelter', (req, res) => {
-    res.render('public/water-shelter');
-});
-// Displays the water-shelter.ejs page.
+router.get('/our-work',
+    renderManagedPage('our-work', 'ourwork'));
 
-router.get('/job-creation', (req, res) => {
-    res.render('public/job-creation');
-});
-// Displays the job-creation.ejs page.
+router.get('/education',
+    renderManagedPage('education', 'education'));
 
-router.get('/about', async (req, res, next) => {
-    try {
-        const content = await getPublishedContent('about');
+router.get('/water-shelter',
+    renderManagedPage('water-shelter', 'water-shelter'));
 
-        res.render('public/about', {
-            content
-        });
-    } catch (err) {
-        next(err);
-    }
-});
-// Displays the About Us page.
+router.get('/job-creation',
+    renderManagedPage('job-creation', 'job-creation'));
 
-router.get('/impact-map', (req, res) => {
-    res.render('public/impact-map');
-});
-// Displays the Impact Map page.
+router.get('/impact-map',
+    renderManagedPage('impact-map', 'impact-map'));
 
-router.get('/businesses', (req, res) => {
-    res.render('public/businesses');
-});
-// Displays the Our Businesses page.
+router.get('/businesses',
+    renderManagedPage('businesses', 'businesses'));
 
-router.get('/accountability', (req, res) => {
-    res.render('public/accountability');
-});
-// Displays the Accountability page.
+router.get('/accountability',
+    renderManagedPage('accountability', 'accountability'));
 
-router.get('/get-involved', (req, res) => {
-    res.render('public/get-involved');
-});
-// Displays the Get Involved page.
+router.get('/get-involved',
+    renderManagedPage('get-involved', 'get-involved'));
 
-router.get('/donors', (req, res) => {
-    res.render('public/donors');
-});
-// Displays the donor opportunities page.
+router.get('/donors',
+    renderManagedPage('donors', 'donors'));
 
-router.get('/universities', (req, res) => {
-    res.render('public/universities');
-});
-// Displays the university partnerships page.
+router.get('/universities',
+    renderManagedPage('universities', 'universities'));
 
-router.get('/business-partners', (req, res) => {
-    res.render('public/business-partners');
-});
-// Displays the business partnerships page.
-
+router.get('/business-partners',
+    renderManagedPage('business-partners', 'business-partners'));
 router.get('/university-projects', (req, res) => {
 
     res.render('public/university-projects', {
@@ -96,6 +67,15 @@ router.get('/university-projects', (req, res) => {
 });
 // Displays the project board.
 // The database connection will replace these temporary values.
+
+router.all('/contact', async (req, res, next) => {
+    try {
+        res.locals.content = await getPublishedContent('contact');
+        next();
+    } catch (err) {
+        next(err);
+    }
+});
 
 router.get('/contact', (req, res) => {
 
