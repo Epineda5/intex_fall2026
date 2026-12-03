@@ -272,12 +272,20 @@
 
 
                         <form action="/contact"
-                              method="POST"
-                              id="contactForm"
-                              class="contact-form">
+      method="POST"
+      id="contactForm"
+      class="contact-form">
 
+    <div hidden aria-hidden="true">
+        <label for="website_url">Leave this field empty</label>
+        <input type="text"
+               id="website_url"
+               name="website_url"
+               tabindex="-1"
+               autocomplete="off">
+    </div>
 
-                            <!-- Preserve information from previous pages -->
+    <!-- Preserve information from previous pages -->
 
                             <input type="hidden"
                                    name="interest"

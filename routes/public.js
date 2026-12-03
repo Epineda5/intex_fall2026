@@ -3,9 +3,35 @@ const db = require('../config/db');
 const { getPublishedContent } = require('../utils/website-content');
 const { getPublicStories } = require('../utils/public-stories');
 const { sendEmail } = require('../utils/email');
+const { rateLimit } = require('express-rate-limit');
 
 const router = express.Router();
 // Creates a router for our public website.
+
+const inquiryLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: 'Too many inquiry attempts. Please try again in 15 minutes.'
+});
+
+function calculateInquiryDeadline() {
+    const deadline = new Date();
+    let businessDays = 0;
+
+    while (businessDays < 5) {
+        deadline.setUTCDate(deadline.getUTCDate() + 1);
+
+        const day = deadline.getUTCDay();
+
+        if (day !== 0 && day !== 6) {
+            businessDays++;
+        }
+    }
+
+    return deadline;
+}
 
 // Public website content management
 function renderManagedPage(slug, template) {
@@ -145,8 +171,12 @@ router.get('/contact', (req, res) => {
 
 });
 
-router.post('/contact', async (req, res) => {
+router.post('/contact', inquiryLimiter, async (req, res) => {
 
+    if (req.body.website_url) {
+    return res.status(400).send('Invalid inquiry submission.');
+    }
+    
     const data = req.body || {};
 
     // Normalize individual form fields.
@@ -347,6 +377,7 @@ router.post('/contact', async (req, res) => {
                     category: partner,
                     status: 'new',
                     received_at: trx.fn.now(),
+                    due_at: calculateInquiryDeadline(),
 
                     interest: clean(data.interest) || null,
                     source_page: clean(data.sourcePage) || null,

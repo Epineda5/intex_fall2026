@@ -3,9 +3,10 @@ process.env.NODE_ENV = process.env.NODE_ENV || 'development';
 
 let express = require('express');
 let path = require('path');
-const Knex = require('knex');
 let bodyParser = require('body-parser');
 let session = require('express-session');
+const db = require('./config/db');
+const PgSession = require('connect-pg-simple')(session);
 
 let app = express();
 
@@ -38,6 +39,22 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 app.use(session({
+    store: new PgSession({
+        pool: {
+            query: async (text, params) => {
+                const connection = await db.client.acquireConnection();
+
+                try {
+                    return await connection.query(text, params);
+                } finally {
+                    await db.client.releaseConnection(connection);
+                }
+            }
+        },
+        schemaName: 'src',
+        tableName: 'staff_sessions',
+        createTableIfMissing: false
+    }),
     secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
@@ -49,26 +66,6 @@ app.use(session({
     }
 }));
 
-const knex = require("knex")({
-    client: "pg",
-    connection: {
-        host: process.env.DB_HOST,
-        user: process.env.DB_USER,
-        password: process.env.DB_PASSWORD,
-        database: process.env.DB_NAME,
-        port: process.env.DB_PORT
-    }
-});
-
-
-function requireLogin(req, res, next){
-    if(!req.session.loggedIn){
-        return res.redirect('/');
-    }else{
-        next();
-    }
-}
-
 app.use('/', require('./routes/public'));
 // Connects the public website router to our Express server.
 
@@ -78,23 +75,6 @@ app.use('/admin', require('./middleware/auth').requireLogin, require('./routes/a
 // Connects the admin portal router to our Express server.
 
 app.use('/field', require('./middleware/auth').requireLogin, require('./routes/field'));
-
-app.post('/login', (req, res) => {
-    knex.select('user_id').from('users')
-    .where({ 'user_name': req.body.user_name })
-    .andWhere({ 'user_password': req.body.user_password })
-    .then( users => {
-        if(users.length > 0){
-            req.session.loggedIn = true;
-            res.redirect('/');
-        }else{
-            res.redirect('/');
-        }
-    }).catch( err => {
-        console.error(err);
-        res.redirect('/');
-    });
-});
 
 app.post('/logout', (req, res, next) => {
     req.session.destroy(err=> {
