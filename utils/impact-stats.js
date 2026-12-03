@@ -26,17 +26,39 @@ async function getImpactStats() {
 
     try {
         const result = await db.raw(`
+            WITH approved_adjustments AS (
+                SELECT
+                    mv.metric_type_id,
+                    SUM(mv.impact_adjustment) AS total_adjustment,
+                    MAX(fe.observed_at) AS latest_observation
+                FROM src.metric_values mv
+                JOIN src.field_entries fe
+                    ON mv.entry_id = fe.entry_id
+                JOIN src.projects p
+                    ON fe.project_id = p.project_id
+                WHERE fe.review_status = 'approved'
+                    AND p.is_demo = FALSE
+                    AND mv.impact_adjustment IS NOT NULL
+                    AND mv.impact_adjustment <> 0
+                GROUP BY mv.metric_type_id
+            )
             SELECT
                 mt.name AS metric,
-                ib.baseline_value AS value,
+                ib.baseline_value +
+                    COALESCE(aa.total_adjustment, 0) AS value,
                 ib.is_estimate,
                 TO_CHAR(
-                    ib.reporting_month,
+                    GREATEST(
+                        ib.reporting_month,
+                        aa.latest_observation
+                    ),
                     'FMMonth YYYY'
                 ) AS as_of_date
             FROM src.impact_baselines ib
             JOIN src.metric_types mt
                 ON mt.metric_type_id = ib.metric_type_id
+            LEFT JOIN approved_adjustments aa
+                ON aa.metric_type_id = ib.metric_type_id
         `);
 
         for (const row of result.rows) {

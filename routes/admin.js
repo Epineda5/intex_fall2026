@@ -923,6 +923,7 @@ router.get('/field-reviews', async (req, res, next) => {
             .select(
                 'e.*',
                 'p.name as project_name',
+                'p.is_demo',
                 's.display_name as submitted_by',
                 'r.display_name as reviewer_name'
             )
@@ -938,8 +939,10 @@ router.get('/field-reviews', async (req, res, next) => {
             .join('src.metric_types as t',
                 'v.metric_type_id', 't.metric_type_id')
             .select(
+                'v.metric_value_id',
                 'v.entry_id',
                 'v.value',
+                'v.impact_adjustment',
                 't.name',
                 't.unit'
             );
@@ -1002,23 +1005,172 @@ router.post('/field-reviews/:id/review', canEdit,
                 return res.status(403).send('Invalid staff account.');
             }
 
-            const updated = await db('src.field_entries')
-                .where('entry_id', req.params.id)
-                .where('review_status', 'pending')
-                .update({
-                    review_status: decision,
-                    reviewed_by: reviewer,
-                    reviewed_at: new Date(),
-                    review_notes: notes || null,
-                    updated_at: new Date(),
-                    revision: db.raw('revision + 1')
-                });
+            await db.transaction(async trx => {
 
-            if (!updated) {
-                return res.status(409).send(
-                    'This entry has already been reviewed or does not exist.'
+                // Serialize reviews that may affect public totals.
+                await trx.raw(
+                    'SELECT pg_advisory_xact_lock(404, 2026)'
                 );
-            }
+
+                // Retrieve and lock the pending entry.
+                const entry = await trx('src.field_entries')
+                    .where('entry_id', req.params.id)
+                    .forUpdate()
+                    .first();
+
+                if (!entry || entry.review_status !== 'pending') {
+                    throw Object.assign(
+                        new Error('Entry has already been reviewed or does not exist.'),
+                        { status: 409 }
+                    );
+                }
+
+                const project = await trx('src.projects')
+                    .where('project_id', entry.project_id)
+                    .first();
+
+                const metrics = await trx('src.metric_values as mv')
+                    .join('src.metric_types as mt',
+                        'mv.metric_type_id', 'mt.metric_type_id')
+                    .where('mv.entry_id', entry.entry_id)
+                    .select(
+                        'mv.metric_value_id',
+                        'mv.metric_type_id',
+                        'mv.value',
+                        'mt.name'
+                    );
+
+                const eligibleMetrics = [
+                    'Children supported',
+                    'WASH stations',
+                    'Local employees'
+                ];
+
+                const changes = new Map();
+
+                // Process adjustments only when approving.
+                if (decision === 'approved') {
+
+                    for (const metric of metrics) {
+
+                        const field =
+                            `adjustment_${metric.metric_value_id}`;
+
+                        const raw = req.body[field];
+
+                        if (raw === undefined || raw === '') {
+                            continue;
+                        }
+
+                        if (
+                            !project ||
+                            project.is_demo ||
+                            !eligibleMetrics.includes(metric.name)
+                        ) {
+                            throw Object.assign(
+                                new Error('Metric is not eligible for public impact adjustments.'),
+                                { status: 400 }
+                            );
+                        }
+
+                        const adjustment = Number(raw);
+
+                        if (
+                            typeof raw !== 'string' ||
+                            !/^-?\d+$/.test(raw.trim()) ||
+                            !Number.isSafeInteger(adjustment) ||
+                            Math.abs(adjustment) >= 1e12
+                        ) {
+                            throw Object.assign(
+                                new Error('Impact adjustments must be valid whole numbers.'),
+                                { status: 400 }
+                            );
+                        }
+
+                        if (adjustment !== 0 && !notes) {
+                            throw Object.assign(
+                                new Error('Please explain the impact adjustment in Reviewer Notes.'),
+                                { status: 400 }
+                            );
+                        }
+
+                        // Positive additions cannot exceed
+                        // the original recorded count.
+                        if (adjustment > Number(metric.value)) {
+                            throw Object.assign(
+                                new Error('Adjustment exceeds the recorded metric value.'),
+                                { status: 400 }
+                            );
+                        }
+
+                        const key = metric.metric_type_id;
+
+                        changes.set(
+                            key,
+                            (changes.get(key) || 0) + adjustment
+                        );
+
+                        await trx('src.metric_values')
+                            .where('metric_value_id',
+                                metric.metric_value_id)
+                            .where('entry_id', entry.entry_id)
+                            .update({
+                                impact_adjustment: adjustment
+                            });
+                    }
+
+                    // Prevent negative public totals.
+                    for (const [metricId, adjustment] of changes) {
+
+                        const baseline = await trx('src.impact_baselines')
+                            .where('metric_type_id', metricId)
+                            .first();
+
+                        if (!baseline) {
+                            throw Object.assign(
+                                new Error('Official impact baseline is missing.'),
+                                { status: 400 }
+                            );
+                        }
+
+                        const existing = await trx('src.metric_values as mv')
+                            .join('src.field_entries as fe',
+                                'mv.entry_id', 'fe.entry_id')
+                            .join('src.projects as p',
+                                'fe.project_id', 'p.project_id')
+                            .where('mv.metric_type_id', metricId)
+                            .where('fe.review_status', 'approved')
+                            .where('p.is_demo', false)
+                            .sum('mv.impact_adjustment as total')
+                            .first();
+
+                        const proposedTotal =
+                            Number(baseline.baseline_value) +
+                            Number(existing.total || 0) +
+                            adjustment;
+
+                        if (proposedTotal < 0) {
+                            throw Object.assign(
+                                new Error('Adjustment would create a negative public impact total.'),
+                                { status: 400 }
+                            );
+                        }
+                    }
+                }
+
+                // Save the review in the same transaction.
+                await trx('src.field_entries')
+                    .where('entry_id', entry.entry_id)
+                    .update({
+                        review_status: decision,
+                        reviewed_by: reviewer,
+                        reviewed_at: new Date(),
+                        review_notes: notes || null,
+                        updated_at: new Date(),
+                        revision: trx.raw('revision + 1')
+                    });
+
+            });
 
             await audit(
                 req,
@@ -1030,6 +1182,11 @@ router.post('/field-reviews/:id/review', canEdit,
             res.redirect('/admin/field-reviews');
 
         } catch (err) {
+
+            if (err.status === 400 || err.status === 409) {
+                return res.status(err.status).send(err.message);
+            }
+
             next(err);
         }
     }
