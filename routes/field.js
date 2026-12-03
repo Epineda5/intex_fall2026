@@ -35,9 +35,12 @@ router.get('/', async (req, res, next) => {
 
     try {
 
-        const projects = await db('src.projects')
-            .where('status', 'active')
-            .orderBy('name');
+        const projects = await db('src.projects as p')
+            .join('src.pillars as pl',
+                'p.pillar_id', 'pl.pillar_id')
+            .where('p.status', 'active')
+            .select('p.*', 'pl.name as pillar_name')
+            .orderBy('p.name');
 
         const metrics = await db('src.metric_types')
             .orderBy('name');

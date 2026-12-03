@@ -1,22 +1,5 @@
-// Connect the PWA manifest.
-const manifest = document.createElement('link');
 
-manifest.rel = 'manifest';
-manifest.href = '/field/manifest.json';
-
-document.head.appendChild(manifest);
-
-
-// Set the mobile browser theme.
-const theme = document.createElement('meta');
-
-theme.name = 'theme-color';
-theme.content = '#263c36';
-
-document.head.appendChild(theme);
-
-
-// Register the service worker.
+// Register the service worker for offline access.
 window.addEventListener('load', async () => {
 
     if (!('serviceWorker' in navigator)) {
@@ -28,21 +11,16 @@ window.addEventListener('load', async () => {
         const registration =
             await navigator.serviceWorker.register(
                 '/field/service-worker.js',
-                {
-                    scope: '/field/'
-                }
+                { scope: '/field/' }
             );
 
-        await registration.update();
+        await navigator.serviceWorker.ready;
 
-        console.log('Field app PWA registered.');
+        console.log('Field app offline worker is ready.');
 
     } catch (error) {
 
-        console.error(
-            'PWA registration failed:',
-            error.message
-        );
+        console.error('PWA registration failed:', error);
 
     }
 

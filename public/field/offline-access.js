@@ -28,8 +28,22 @@ async function prepareOfflineAccess() {
 
         try {
 
+            // Verify the service worker is controlling this page.
+            if (!('serviceWorker' in navigator) ||
+                !navigator.serviceWorker.controller) {
+
+                throw new Error(
+                    'Offline service is not ready. Open /field/ and refresh the page.'
+                );
+            }
+
             // Copy the form without staff history or profile details.
             const offlineForm = form.cloneNode(true);
+
+            if (window.restoreOfflineProjects) {
+                window.restoreOfflineProjects(offlineForm);
+            }
+
 
             offlineForm.querySelectorAll(
                 'input[name="_csrf"]'
@@ -86,6 +100,7 @@ async function prepareOfflineAccess() {
 <script src="/field/field.js" defer></script>
 <script src="/field/entry-types.js" defer></script>
 <script src="/field/queue-details.js" defer></script>
+<script src="/field/project-filter.js" defer></script>
 </head>
 <body>
 
