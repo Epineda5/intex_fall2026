@@ -2929,23 +2929,64 @@ router.post('/staff/:id/update', adminOnly, async (req, res, next) => {
     }
 });
 
-// REMAINING ADMIN PAGES
+// AUDIT LOG
 
-const pages = [
-    ['audit-log', 'Audit Log']
-];
+router.get('/audit-log', adminOnly, async (req, res, next) => {
+    try {
+        const action = clean(req.query.action);
+        const entity = clean(req.query.entity);
+        const search = clean(req.query.search);
 
-pages.forEach(([page, title]) => {
-    const access = ['staff', 'audit-log'].includes(page)
-        ? adminOnly
-        : (req, res, next) => next();
+        const query = db('src.audit_logs as a')
+            .leftJoin('src.staff_users as s', 'a.user_id', 's.user_id')
+            .select(
+                'a.*',
+                's.display_name as staff_name',
+                's.email as staff_email'
+            );
 
-    router.get('/' + page, access, (req, res) => {
-        res.render('admin/' + page, {
-            title,
-            activePage: page
+        if (action) {
+            query.where('a.action', action);
+        }
+
+        if (entity) {
+            query.where('a.entity_type', entity);
+        }
+
+        if (search) {
+            query.where(function () {
+                this.whereILike('s.display_name', `%${search}%`)
+                    .orWhereILike('s.email', `%${search}%`)
+                    .orWhereILike('a.entity_type', `%${search}%`)
+                    .orWhereILike('a.action', `%${search}%`);
+            });
+        }
+
+        const logs = await query
+            .orderBy('a.occurred_at', 'desc')
+            .limit(250);
+
+        const actions = await table('audit_logs')
+            .distinct('action')
+            .orderBy('action');
+
+        const entities = await table('audit_logs')
+            .distinct('entity_type')
+            .orderBy('entity_type');
+
+        res.render('admin/audit-log', {
+            title: 'Audit Log',
+            activePage: 'audit-log',
+            logs,
+            actions,
+            entities,
+            filters: { action, entity, search }
         });
-    });
+    } catch (err) {
+        next(err);
+    }
 });
+
+// REMAINING ADMIN PAGES
 
 module.exports = router;

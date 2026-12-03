@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Log | SRCA</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <style>
+        .audit-details {
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            min-width: 280px;
+            max-width: 450px;
+            font-size: 13px;
+            line-height: 1.6;
+            padding: 12px;
+            background: #f5f5f5;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+
+        .admin-table th:last-child,
+        .admin-table td:last-child {
+            min-width: 320px;
+            vertical-align: top;
+        }
+
+        .audit-action {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #e8eee8;
+            color: #28543b;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-layout">
+        <%- include('sidebar') %>
+
+        <main class="admin-main">
+            <div class="admin-content">
+                <h1>Audit Log</h1>
+                <p>Review administrative activity and maintain organizational accountability.</p>
+
+                <section class="admin-panel">
+                    <h2>Filter Activity</h2>
+
+                    <form action="/admin/audit-log" method="GET">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Search</label>
+                                <input type="text" name="search"
+                                    value="<%= filters.search %>"
+                                    placeholder="Staff name, email or activity">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Action</label>
+                                <select name="action">
+                                    <option value="">All Actions</option>
+
+                                    <% actions.forEach(item => { %>
+                                        <option value="<%= item.action %>"
+                                            <%= filters.action === item.action ? 'selected' : '' %>>
+                                            <%= item.action.replace(/_/g, ' ') %>
+                                        </option>
+                                    <% }); %>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Record Type</label>
+                                <select name="entity">
+                                    <option value="">All Record Types</option>
+
+                                    <% entities.forEach(item => { %>
+                                        <option value="<%= item.entity_type %>"
+                                            <%= filters.entity === item.entity_type ? 'selected' : '' %>>
+                                            <%= item.entity_type.replace(/_/g, ' ') %>
+                                        </option>
+                                    <% }); %>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            Apply Filters
+                        </button>
+
+                        <a href="/admin/audit-log" class="btn btn-secondary">
+                            Clear Filters
+                        </a>
+                    </form>
+                </section>
+
+                <section class="admin-panel">
+                    <h2>Activity History</h2>
+
+                    <p>Showing <%= logs.length %> records, limited to the latest 250 matching activities.</p>
+
+                    <div class="table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Date & Time</th>
+                                    <th>Staff Member</th>
+                                    <th>Action</th>
+                                    <th>Record Type</th>
+                                    <th>Record ID</th>
+                                    <th>Details</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <% logs.forEach(log => { %>
+                                    <tr>
+                                        <td>
+                                            <%= new Date(log.occurred_at).toLocaleString('en-US') %>
+                                        </td>
+
+                                        <td>
+                                            <strong><%= log.staff_name || 'System / Unknown' %></strong>
+                                            <% if (log.staff_email) { %>
+                                                <p><%= log.staff_email %></p>
+                                            <% } %>
+                                        </td>
+
+                                        <td>
+                                            <span class="audit-action">
+                                                <%= log.action.replace(/_/g, ' ') %>
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <%= log.entity_type.replace(/_/g, ' ') %>
+                                        </td>
+
+                                        <td><%= log.entity_key || '—' %></td>
+
+                                        <td>
+                                            <% if (log.details) { %>
+                                                <details>
+                                                    <summary>View Details</summary>
+                                                    <pre class="audit-details"><%= JSON.stringify(log.details, null, 2) %></pre>
+                                                </details>
+                                            <% } else { %>
+                                                —
+                                            <% } %>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+
+                                <% if (!logs.length) { %>
+                                    <tr>
+                                        <td colspan="6">No matching activity found.</td>
+                                    </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="admin-panel">
+                    <h2>Accountability & Security</h2>
+                    <p>Audit records are read-only through this interface and accessible only to administrators.</p>
+                </section>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
