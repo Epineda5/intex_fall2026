@@ -1,9 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
@@ -11,8 +11,10 @@
 
     <link rel="stylesheet" href="/field/field.css">
 
+    <script src="/field/offline-db.js" defer></script>
+    <script src="/field/sync.js" defer></script>
     <script src="/field/field.js" defer></script>
-
+    <script src="/field/pwa.js" defer></script>
 </head>
 
 <body>
@@ -21,15 +23,12 @@
     <header class="field-header">
 
         <div class="field-brand">
-
-            <img src="/images/logo.png"
-                 alt="SolCA organization logo">
+            <img src="/images/logo.png" alt="SRCA logo">
 
             <div>
                 <strong>SRCA Field App</strong>
                 <small>Community Impact</small>
             </div>
-
         </div>
 
         <a href="/admin" class="field-admin-link">
@@ -67,7 +66,6 @@
 
         </section>
 
-        <!-- Main action -->
         <a href="#new-entry" class="new-entry-button">
 
             <span class="plus-icon">+</span>
@@ -85,200 +83,472 @@
         <div class="field-stats">
 
             <a href="#my-entries" class="stat-card">
-
                 <span>Recent Entries</span>
-
                 <strong><%= entries.length %></strong>
-
                 <small>Latest submitted records</small>
-
             </a>
 
             <a href="#sync-queue" class="stat-card">
-
                 <span>Sync Queue</span>
-
                 <strong id="sync-count">—</strong>
-
-                <small>Offline sync coming soon</small>
-
+                <small>Saved on this device</small>
             </a>
 
         </div>
-
-        <!-- Successful submission message -->
-        <% if (success) { %>
-
-            <div class="success-message" role="status">
-
-                <strong>Entry submitted successfully!</strong>
-
-                <p>
-                    Your entry is awaiting administrative approval.
-                </p>
-
-            </div>
-
-        <% } %>
 
         <!-- Field entry form -->
         <section class="field-card" id="new-entry">
 
             <small class="eyebrow">NEW RECORD</small>
-
-            <h2>Record Field Visit</h2>
+            <h2>New Field Entry</h2>
 
             <p class="muted">
-                Record project activity and impact metrics.
+                Complete the three steps to record your work.
             </p>
+
+            <div class="entry-progress">
+                <span class="step active">1. Activity</span>
+                <span class="step">2. Location</span>
+                <span class="step">3. Photos</span>
+            </div>
 
             <form action="/field/submit"
                   method="POST"
-                  id="field-entry-form">
+                  id="field-entry-form"
+                  data-user="<%= currentUser.id %>">
 
-                <!-- Protect the form against CSRF attacks -->
                 <input type="hidden"
                        name="_csrf"
                        value="<%= csrfToken %>">
 
-                <!-- Select an existing project -->
-                <div class="form-group">
+                <!-- STEP 1: Activity -->
+                <div class="entry-step" data-step="1">
 
-                    <label for="project_id">
-                        Project or Business *
-                    </label>
+                    <h3>Activity Details</h3>
 
-                    <select id="project_id"
-                            name="project_id"
-                            required>
+                    <div class="form-group">
 
-                        <option value="">
-                            Select project
-                        </option>
+                        <label for="project_id">
+                            Project or Business *
+                        </label>
 
-                        <% projects.forEach(project => { %>
+                        <select id="project_id"
+                                name="project_id"
+                                required>
 
-                            <option value="<%= project.project_id %>">
+                            <option value="">Select project</option>
 
-                                <%= project.name %>
+                            <% projects.forEach(project => { %>
 
+                                <option value="<%= project.project_id %>">
+                                    <%= project.name %>
+                                </option>
+
+                            <% }); %>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="metric_type_id">
+                            Impact Metric *
+                        </label>
+
+                        <select id="metric_type_id"
+                                name="metric_type_id"
+                                required>
+
+                            <option value="">Select metric</option>
+
+                            <% metrics.forEach(metric => { %>
+
+                                <option value="<%= metric.metric_type_id %>">
+                                    <%= metric.name %>
+                                    (<%= metric.unit %>)
+                                </option>
+
+                            <% }); %>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="value">Recorded Value *</label>
+
+                        <input type="number"
+                               id="value"
+                               name="value"
+                               min="0"
+                               step="0.01"
+                               placeholder="Enter a number"
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="observed_at">
+                            Visit Date and Time *
+                        </label>
+
+                        <input type="datetime-local"
+                               id="observed_at"
+                               name="observed_at"
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="notes">Field Notes</label>
+
+                        <textarea id="notes"
+                                  name="notes"
+                                  rows="4"
+                                  placeholder="Describe the activity and results..."></textarea>
+
+                    </div>
+
+                    <button type="button"
+                            class="primary-button"
+                            data-next>
+                        Next: Location →
+                    </button>
+
+                </div>
+
+                <!-- STEP 2: Location -->
+                <div class="entry-step" data-step="2" hidden>
+
+                    <h3>Project Location</h3>
+
+                    <p class="muted">
+                        Capture your current GPS location.
+                    </p>
+
+                    <div class="form-group">
+
+                        <label for="location_name">
+                            Community / Location *
+                        </label>
+
+                        <input type="text"
+                               id="location_name"
+                               name="location_name"
+                               maxlength="120"
+                               placeholder="Enter community name"
+                               required>
+
+                    </div>
+
+                    <div class="gps-box">
+
+                        <strong>GPS Coordinates</strong>
+
+                        <p class="muted">
+                            Use your device to capture the location.
+                        </p>
+
+                        <button type="button"
+                                class="secondary-button"
+                                id="capture-gps">
+                            Capture My GPS Location
+                        </button>
+
+                        <p id="gps-status"
+                           role="status"
+                           class="muted"></p>
+
+                    </div>
+
+                    <div class="coordinate-grid">
+
+                        <div class="form-group">
+
+                            <label for="latitude">Latitude *</label>
+
+                            <input type="number"
+                                   id="latitude"
+                                   name="latitude"
+                                   min="-90"
+                                   max="90"
+                                   step="any"
+                                   required>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="longitude">Longitude *</label>
+
+                            <input type="number"
+                                   id="longitude"
+                                   name="longitude"
+                                   min="-180"
+                                   max="180"
+                                   step="any"
+                                   required>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Demonstration locations -->
+                    <div class="form-group">
+
+                        <label for="demo-location">
+                            Solomon Islands Demo Location
+                        </label>
+
+                        <select id="demo-location">
+
+                            <option value="">Choose sample location</option>
+
+                            <option value="Honiara,-9.4456,159.9729">
+                                Honiara (Demo)
                             </option>
 
-                        <% }); %>
-
-                    </select>
-
-                </div>
-
-                <!-- Select an existing impact metric -->
-                <div class="form-group">
-
-                    <label for="metric_type_id">
-                        Impact Metric *
-                    </label>
-
-                    <select id="metric_type_id"
-                            name="metric_type_id"
-                            required>
-
-                        <option value="">
-                            Select metric
-                        </option>
-
-                        <% metrics.forEach(metric => { %>
-
-                            <option value="<%= metric.metric_type_id %>">
-
-                                <%= metric.name %>
-                                (<%= metric.unit %>)
-
+                            <option value="Auki,-8.767,160.7">
+                                Auki (Demo)
                             </option>
 
-                        <% }); %>
+                            <option value="Gizo,-8.103,156.841">
+                                Gizo (Demo)
+                            </option>
 
-                    </select>
+                            <option value="Noro,-8.23,157.2">
+                                Noro (Demo)
+                            </option>
+
+                            <option value="Tulagi,-9.1,160.15">
+                                Tulagi (Demo)
+                            </option>
+
+                        </select>
+
+                        <p class="form-hint">
+                            For demonstration and testing only.
+                        </p>
+
+                    </div>
+
+                    <div class="step-actions">
+
+                        <button type="button"
+                                class="secondary-button"
+                                data-back>
+                            Back
+                        </button>
+
+                        <button type="button"
+                                class="primary-button"
+                                data-next>
+                            Next: Photos →
+                        </button>
+
+                    </div>
 
                 </div>
 
-                <!-- Record the metric value -->
-                <div class="form-group">
+                <!-- STEP 3: Photos and consent -->
+                <div class="entry-step" data-step="3" hidden>
 
-                    <label for="value">
-                        Recorded Value *
-                    </label>
+                    <h3>Photos & Consent</h3>
 
-                    <input type="number"
-                           id="value"
-                           name="value"
-                           min="0"
-                           step="0.01"
-                           placeholder="Enter a number"
-                           required>
+                    <p class="muted">
+                        Add an optional photo documenting your activity.
+                    </p>
+
+                    <div class="photo-upload">
+
+                        <span class="camera-icon">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.5">
+
+                                <path d="M3 7h4l2-3h6l2 3h4v14H3z"/>
+                                <circle cx="12" cy="13" r="4"/>
+
+                            </svg>
+
+                        </span>
+
+                        <strong>Add Project Photo</strong>
+
+                        <label for="field-photo" class="secondary-button">
+                            Take or Choose Photo
+                        </label>
+
+                        <input type="file"
+                               id="field-photo"
+                               accept="image/*"
+                               capture="environment"
+                               class="visually-hidden">
+
+                        <p class="form-hint">
+                            Photos are automatically compressed.
+                        </p>
+
+                        <p id="photo-status" role="status"></p>
+
+                    </div>
+
+                    <img id="photo-preview"
+                         class="photo-preview"
+                         alt="Selected project photo"
+                         hidden>
+
+                    <button type="button"
+                            id="remove-photo"
+                            class="secondary-button"
+                            hidden>
+                        Remove Photo
+                    </button>
+
+                    <!-- Photo consent information -->
+                    <div id="photo-consent" hidden>
+
+                        <h3>Photo Consent</h3>
+
+                        <p class="muted">
+                            Record permission before submitting photos
+                            containing identifiable people.
+                        </p>
+
+                        <label class="consent-check">
+
+                            <input type="checkbox" id="no-people">
+
+                            <span>
+                                No identifiable people appear in this photo.
+                            </span>
+
+                        </label>
+
+                        <label class="consent-check">
+
+                            <input type="checkbox" id="consent-granted">
+
+                            <span>
+                                Everyone shown has given permission.
+                            </span>
+
+                        </label>
+
+                        <div class="form-group">
+
+                            <label for="consent-names">
+                                Names of people who gave consent
+                            </label>
+
+                            <textarea id="consent-names"
+                                      rows="3"
+                                      placeholder="Enter each name on a separate line"></textarea>
+
+                        </div>
+
+                        <label class="consent-check">
+
+                            <input type="checkbox" id="children-present">
+
+                            <span>This photo includes children.</span>
+
+                        </label>
+
+                        <div id="guardian-section" hidden>
+
+                            <div class="form-group">
+
+                                <label for="guardian-name">
+                                    Guardian names and children covered
+                                </label>
+
+                                <textarea id="guardian-name"
+                                          rows="3"></textarea>
+
+                            </div>
+
+                            <label class="consent-check">
+
+                                <input type="checkbox" id="guardian-consent">
+
+                                <span>
+                                    All required guardians have given consent.
+                                </span>
+
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                    <div class="save-notice">
+
+                        <strong>Save securely on this device</strong>
+
+                        <p>
+                            Your entry will be saved locally before
+                            synchronization. Staff approval is required
+                            before publication.
+                        </p>
+
+                    </div>
+
+                    <div class="step-actions">
+
+                        <button type="button"
+                                class="secondary-button"
+                                data-back>
+                            Back
+                        </button>
+
+                        <button type="submit"
+                                class="primary-button"
+                                id="submit-entry">
+                            Save Field Entry
+                        </button>
+
+                    </div>
 
                 </div>
-
-                <!-- Additional information -->
-                <div class="form-group">
-
-                    <label for="notes">
-                        Field Notes
-                    </label>
-
-                    <textarea id="notes"
-                              name="notes"
-                              rows="5"
-                              placeholder="Describe the activity, progress or results..."></textarea>
-
-                </div>
-
-                <button type="submit"
-                        class="primary-button"
-                        id="submit-entry">
-
-                    Submit Field Entry
-
-                </button>
-
-                <p class="form-hint">
-                    Entries are reviewed by staff before appearing
-                    on the public website.
-                </p>
 
             </form>
 
+            <div id="save-message"
+                 class="save-message"
+                 role="status"
+                 hidden></div>
+
         </section>
 
-        <!-- Offline synchronization section -->
+        <!-- Synchronization queue -->
         <section class="field-card" id="sync-queue">
 
             <small class="eyebrow">SYNCHRONIZATION</small>
 
             <h2>Sync Queue</h2>
 
-            <div class="empty-state">
+            <p id="queue-status" role="status">
+                Loading local queue...
+            </p>
 
-                <span class="empty-icon">↻</span>
-
-                <strong>Offline sync coming soon</strong>
-
-                <p>
-                    Local storage and automatic synchronization
-                    will be enabled in the next development phase.
-                </p>
-
-            </div>
+            <div id="queue-list"></div>
 
             <button type="button"
                     class="secondary-button"
-                    disabled>
-
+                    id="sync-now">
                 Sync Now
-
             </button>
 
         </section>
 
-        <!-- Previous submissions -->
+        <!-- Entry history -->
         <section class="field-card" id="my-entries">
 
             <small class="eyebrow">ENTRY HISTORY</small>
@@ -292,13 +562,8 @@
             <% if (!entries.length) { %>
 
                 <div class="empty-state">
-
                     <strong>No submissions yet</strong>
-
-                    <p>
-                        Create your first field entry to get started.
-                    </p>
-
+                    <p>Create your first field entry to get started.</p>
                 </div>
 
             <% } %>
@@ -309,29 +574,20 @@
 
                     <div class="entry-heading">
 
-                        <strong>
-                            <%= entry.project_name %>
-                        </strong>
+                        <strong><%= entry.project_name %></strong>
 
                         <span class="status-badge <%= entry.review_status %>">
-
                             <%= entry.review_status %>
-
                         </span>
 
                     </div>
 
                     <small class="muted">
-
-                        <%= new Date(entry.observed_at)
-                            .toLocaleDateString() %>
-
+                        <%= new Date(entry.observed_at).toLocaleDateString() %>
                     </small>
 
                     <% if (entry.notes) { %>
-
                         <p><%= entry.notes %></p>
-
                     <% } %>
 
                     <% if (entry.review_notes) { %>
@@ -352,7 +608,7 @@
 
         </section>
 
-        <!-- Staff account information -->
+        <!-- Staff profile -->
         <section class="field-card" id="profile">
 
             <small class="eyebrow">ACCOUNT</small>
@@ -363,29 +619,22 @@
                 <strong><%= currentUser.display_name %></strong>
             </p>
 
-            <p class="muted">
-                SRCA Staff Account
-            </p>
+            <p class="muted">SRCA Staff Account</p>
 
             <a href="/admin" class="secondary-button">
-
                 Return to Staff Portal
-
             </a>
 
         </section>
 
         <footer class="field-footer">
-
             Solomon Rise & Care Association
-
         </footer>
 
     </main>
 
-    <!-- Mobile bottom navigation -->
-    <nav class="bottom-nav"
-         aria-label="Field app navigation">
+    <!-- Mobile navigation -->
+    <nav class="bottom-nav" aria-label="Field app navigation">
 
         <a href="#home" class="nav-item active">
 
@@ -435,4 +684,5 @@
     </nav>
 
 </body>
+
 </html>

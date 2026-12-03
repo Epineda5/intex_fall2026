@@ -1,0 +1,20 @@
+{
+    "id": "/field/",
+    "name": "SRCA Field App",
+    "short_name": "SRCA Field",
+    "description": "Record community activities and impact results.",
+    "start_url": "/field/",
+    "scope": "/field/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#f9f6ee",
+    "theme_color": "#263c36",
+    "icons": [
+        {
+            "src": "/images/logo.png",
+            "sizes": "any",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}
