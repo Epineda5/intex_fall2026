@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<%# Display application review, scoring and milestone controls. %><!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -307,9 +307,14 @@
 
                     <% milestones.forEach(milestone => { %>
 
-                        <div class="criterion-card">
+                        <div class="criterion-card" data-managed-record>
 
                             <h3><%= milestone.title %></h3>
+
+                            <%- include('delete-button', {
+                            recordType: 'milestone',
+                            recordId: milestone.milestone_id
+                        }) %>
 
                             <span class="status-badge">
                                 <%= milestone.status %>

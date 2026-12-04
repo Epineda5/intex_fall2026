@@ -1,5 +1,7 @@
+// Handle authentication and access checks for the application.
 const db = require('../config/db');
 
+// Helper: require login.
 async function requireLogin(req, res, next) {
     if (!req.session.user || req.session.mfaVerified !== true) {
         return res.redirect('/staff-login');
@@ -39,6 +41,7 @@ async function requireLogin(req, res, next) {
     }
 }
 
+// Helper: require role.
 function requireRole(...allowedRoles) {
     return (req, res, next) => {
         if (!req.session.user || req.session.mfaVerified !== true) {

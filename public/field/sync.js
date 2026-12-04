@@ -1,3 +1,4 @@
+// Coordinate synchronization of queued field submissions.
 let syncing = false;
 
 const owner = document
@@ -27,8 +28,8 @@ async function updateQueue(message) {
 
     document.getElementById('queue-status')
         .textContent =
-            message ||
-            `${entries.length} entries waiting to sync.`;
+        message ||
+        `${entries.length} entries waiting to sync.`;
 
     const container =
         document.getElementById('queue-list');
@@ -154,27 +155,27 @@ async function updateQueue(message) {
 
             keepServer.addEventListener('click', async () => {
 
-            if (syncing) return;
+                if (syncing) return;
 
-            // Do not discard local data unless the server version is available.
-            if (!entry.conflict?.server_version) {
-                alert('Server version unavailable. Contact an administrator.');
-                return;
-            }
+                // Do not discard local data unless the server version is available.
+                if (!entry.conflict?.server_version) {
+                    alert('Server version unavailable. Contact an administrator.');
+                    return;
+                }
 
-            if (!confirm(
-                'Discard your unsynchronized version and keep the server record?'
-            )) {
-                return;
-            }
+                if (!confirm(
+                    'Discard your unsynchronized version and keep the server record?'
+                )) {
+                    return;
+                }
 
-            await queueRemove(entry.entry_id);
+                await queueRemove(entry.entry_id);
 
-            await updateQueue('Conflict resolved using the server version.');
+                await updateQueue('Conflict resolved using the server version.');
 
-        });
+            });
 
-        details.appendChild(keepServer);
+            details.appendChild(keepServer);
 
             article.appendChild(details);
 

@@ -1,3 +1,4 @@
+// Support field data collection and submission workflows.
 
 const form = document.getElementById('field-entry-form');
 const date = document.getElementById('observed_at');
@@ -268,7 +269,7 @@ document.getElementById('demo-location')
 
         document.getElementById('gps-status')
             .textContent =
-                'Demonstration coordinates selected.';
+            'Demonstration coordinates selected.';
 
     });
 
@@ -442,6 +443,7 @@ function clearPhoto() {
 // Process the selected photo.
 const cameraInput = document.getElementById('camera-photo');
 
+// Helper: process selected photo.
 async function processSelectedPhoto(event) {
 
     const file = event.target.files[0];
@@ -940,7 +942,7 @@ updateQueue()
 
         document.getElementById('queue-status')
             .textContent =
-                'Local storage unavailable: ' + error.message;
+            'Local storage unavailable: ' + error.message;
 
         submitButton.disabled = true;
 

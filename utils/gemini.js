@@ -1,5 +1,7 @@
+// Provide the AI service integration.
 const { GoogleGenAI } = require('@google/genai');
 
+// Helper: generate airesponse.
 async function generateAIResponse(prompt) {
     if (!process.env.GEMINI_API_KEY) {
         throw new Error('Gemini API key is not configured.');

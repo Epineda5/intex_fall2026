@@ -1,3 +1,4 @@
+// Configure the PostgreSQL connection used by the application.
 
 require('dotenv').config();
 

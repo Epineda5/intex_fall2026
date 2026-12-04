@@ -153,6 +153,7 @@ async function correctQueuedProject(entryId) {
     dialog.showModal();
 }
 
+// Helper: show queued entry.
 async function showQueuedEntry(entryId) {
 
     const entries = await queueList();
@@ -250,7 +251,7 @@ async function showQueuedEntry(entryId) {
 
         addDetail('Photo Consent',
             consent.granted ? 'Granted' :
-            consent.no_people ? 'Not required' : 'Not recorded');
+                consent.no_people ? 'Not required' : 'Not recorded');
 
         addDetail('Names', consent.names);
 

@@ -1,7 +1,9 @@
+// Provide email delivery utilities.
 const nodemailer = require('nodemailer');
 
 let transporterPromise;
 
+// Helper: get transporter.
 async function getTransporter() {
     if (!transporterPromise) {
         transporterPromise = (async () => {
@@ -55,6 +57,7 @@ async function getTransporter() {
     return transporterPromise;
 }
 
+// Helper: send email.
 async function sendEmail({ to, subject, text }) {
     if (!to || !subject || !text) {
         throw new Error('Missing email information.');

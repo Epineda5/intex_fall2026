@@ -1,3 +1,4 @@
+// Handle public website requests and submissions.
 const express = require('express');
 const db = require('../config/db');
 const { getPublishedContent } = require('../utils/website-content');
@@ -18,6 +19,7 @@ const inquiryLimiter = rateLimit({
     message: 'Too many inquiry attempts. Please try again in 15 minutes.'
 });
 
+// Helper: calculate inquiry deadline.
 function calculateInquiryDeadline() {
     const deadline = new Date();
     let businessDays = 0;
@@ -64,6 +66,7 @@ function renderManagedPage(slug, template) {
     };
 }
 
+// Handle GET requests for /.
 router.get('/', renderManagedPage('home', 'home'));
 
 // PUBLIC COMMUNITY STORIES
@@ -73,17 +76,17 @@ router.get('/stories', async (req, res, next) => {
         const stories = await getPublicStories();
 
         // Load eligible photograph references for each published story.
-for (const story of stories) {
+        for (const story of stories) {
 
-    story.photos = await eligiblePhotos(db)
-        .join(
-            'src.content_photos as cp',
-            'ph.photo_id', 'cp.photo_id'
-        )
-        .where('cp.version_id', story.version_id)
-        .select('ph.photo_id');
+            story.photos = await eligiblePhotos(db)
+                .join(
+                    'src.content_photos as cp',
+                    'ph.photo_id', 'cp.photo_id'
+                )
+                .where('cp.version_id', story.version_id)
+                .select('ph.photo_id');
 
-}
+        }
 
         res.set('Cache-Control', 'no-store');
 
@@ -149,21 +152,27 @@ router.get('/stories/photos/:versionId/:photoId', async (req, res, next) => {
 
 });
 
+// Handle GET requests for /about.
 router.get('/about',
     renderManagedPage('about', 'about'));
 
+// Handle GET requests for /our-work.
 router.get('/our-work',
     renderManagedPage('our-work', 'ourwork'));
 
+// Handle GET requests for /education.
 router.get('/education',
     renderManagedPage('education', 'education'));
 
+// Handle GET requests for /water-shelter.
 router.get('/water-shelter',
     renderManagedPage('water-shelter', 'water-shelter'));
 
+// Handle GET requests for /job-creation.
 router.get('/job-creation',
     renderManagedPage('job-creation', 'job-creation'));
 
+// Handle GET requests for /impact-map.
 router.get('/impact-map',
     renderManagedPage('impact-map', 'impact-map'));
 
@@ -186,7 +195,7 @@ router.get('/api/impact-projects', async (req, res) => {
             )
 
             // Require an approved field entry.
-            .whereExists(function () {
+            .whereExists(function() {
                 this.select(db.raw('1'))
                     .from('src.field_entries as fe')
                     .whereColumn(
@@ -197,7 +206,7 @@ router.get('/api/impact-projects', async (req, res) => {
             })
 
             // Require a published story with valid consent.
-            .whereExists(function () {
+            .whereExists(function() {
                 this.select(db.raw('1'))
                     .from('src.content_pages as cp')
                     .joinRaw(`
@@ -219,7 +228,7 @@ router.get('/api/impact-projects', async (req, res) => {
                     .whereNotNull('v.published_at')
 
                     // Require at least one consent record.
-                    .whereExists(function () {
+                    .whereExists(function() {
                         this.select(db.raw('1'))
                             .from('src.content_consents as cc')
                             .whereColumn(
@@ -229,7 +238,7 @@ router.get('/api/impact-projects', async (req, res) => {
                     })
 
                     // Exclude stories with invalid consent.
-                    .whereNotExists(function () {
+                    .whereNotExists(function() {
                         this.select(db.raw('1'))
                             .from('src.content_consents as cc')
                             .leftJoin('src.consents as c',
@@ -284,21 +293,27 @@ router.get('/api/impact-projects', async (req, res) => {
     }
 });
 
+// Handle GET requests for /businesses.
 router.get('/businesses',
     renderManagedPage('businesses', 'businesses'));
 
+// Handle GET requests for /accountability.
 router.get('/accountability',
     renderManagedPage('accountability', 'accountability'));
 
+// Handle GET requests for /get-involved.
 router.get('/get-involved',
     renderManagedPage('get-involved', 'get-involved'));
 
+// Handle GET requests for /donors.
 router.get('/donors',
     renderManagedPage('donors', 'donors'));
 
+// Handle GET requests for /universities.
 router.get('/universities',
     renderManagedPage('universities', 'universities'));
 
+// Handle GET requests for /business-partners.
 router.get('/business-partners',
     renderManagedPage('business-partners', 'business-partners'));
 
@@ -317,7 +332,7 @@ router.get('/university-projects', async (req, res) => {
                 'p.pillar_id', 'pl.pillar_id'
             )
             .whereRaw('LOWER(up.status) = ?', ['open'])
-            .where(function () {
+            .where(function() {
                 this.whereNull('up.deadline')
                     .orWhere(
                         'up.deadline',
@@ -363,6 +378,7 @@ router.all('/contact', async (req, res, next) => {
     }
 });
 
+// Handle GET requests for /contact.
 router.get('/contact', (req, res) => {
 
     const interest = typeof req.query.interest === 'string'
@@ -378,13 +394,13 @@ router.get('/contact', (req, res) => {
     // Preserves the selected university project ID.
 
     const allowedPartners = [
-    'general',
-    'donor',
-    'university',
-    'business',
-    'volunteer',
-    'other'
-];
+        'general',
+        'donor',
+        'university',
+        'business',
+        'volunteer',
+        'other'
+    ];
     // Defines the supported partnership types.
 
     if (!allowedPartners.includes(partner)) {
@@ -412,12 +428,13 @@ router.get('/contact', (req, res) => {
 
 });
 
+// Handle POST requests for /contact.
 router.post('/contact', inquiryLimiter, async (req, res) => {
 
     if (req.body.website_url) {
-    return res.status(400).send('Invalid inquiry submission.');
+        return res.status(400).send('Invalid inquiry submission.');
     }
-    
+
     const data = req.body || {};
 
     // Normalize individual form fields.
@@ -539,17 +556,17 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
     const projectId = clean(data.projectId);
 
     // Require university information for project applications.
-if (projectId) {
+    if (projectId) {
 
-    if (partner !== 'university') {
-        return invalid('Please select the university inquiry type.');
+        if (partner !== 'university') {
+            return invalid('Please select the university inquiry type.');
+        }
+
+        if (!clean(data.university)) {
+            return invalid('Please enter your university name.');
+        }
+
     }
-
-    if (!clean(data.university)) {
-        return invalid('Please enter your university name.');
-    }
-
-}
 
     if (projectId && !/^-?\d{1,19}$/.test(projectId)) {
         return invalid('Invalid university project.');
@@ -611,7 +628,7 @@ if (projectId) {
                     .table('university_projects')
                     .where('university_project_id', projectId)
                     .whereRaw('LOWER(status) = ?', ['open'])
-                    .where(function () {
+                    .where(function() {
                         this.whereNull('deadline')
                             .orWhere('deadline', '>=', trx.raw('CURRENT_DATE'));
                     })
@@ -710,35 +727,35 @@ if (projectId) {
             }
 
             // Create a university application alongside the CRM inquiry.
-if (projectId && partner === 'university') {
+            if (projectId && partner === 'university') {
 
-    const teamName =
-        clean(data.organization) ||
-        `${firstName} ${lastName}`;
+                const teamName =
+                    clean(data.organization) ||
+                    `${firstName} ${lastName}`;
 
-    // Prevent duplicate applications from the same contact.
-    const existingApplication = await trx('src.applications')
-        .where({
-            university_project_id: projectId,
-            contact_id: contact.contact_id
-        })
-        .first();
+                // Prevent duplicate applications from the same contact.
+                const existingApplication = await trx('src.applications')
+                    .where({
+                        university_project_id: projectId,
+                        contact_id: contact.contact_id
+                    })
+                    .first();
 
-    if (!existingApplication) {
+                if (!existingApplication) {
 
-        await trx('src.applications').insert({
-            university_project_id: projectId,
-            contact_id: contact.contact_id,
-            team_name: teamName.slice(0, 150),
-            university: clean(data.university),
-            proposal: message,
-            status: 'Submitted',
-            submitted_at: trx.fn.now()
-        });
+                    await trx('src.applications').insert({
+                        university_project_id: projectId,
+                        contact_id: contact.contact_id,
+                        team_name: teamName.slice(0, 150),
+                        university: clean(data.university),
+                        proposal: message,
+                        status: 'Submitted',
+                        submitted_at: trx.fn.now()
+                    });
 
-    }
+                }
 
-}
+            }
 
             return inquiry.inquiry_id;
         });
@@ -746,42 +763,42 @@ if (projectId && partner === 'university') {
         // The transaction has successfully committed.
 
         const confirmationBody =
-    'Thank you for contacting Solomon Rise & Care Association.\n\n' +
-    'We have received your inquiry. A member of our team ' +
-    'will review your message and respond as soon as possible.\n\n' +
-    'Thank you for your interest in supporting our communities.\n\n' +
-    'Solomon Rise & Care Association';
+            'Thank you for contacting Solomon Rise & Care Association.\n\n' +
+            'We have received your inquiry. A member of our team ' +
+            'will review your message and respond as soon as possible.\n\n' +
+            'Thank you for your interest in supporting our communities.\n\n' +
+            'Solomon Rise & Care Association';
 
-const notificationBody =
-    'A new inquiry has been submitted through the SRCA website.\n\n' +
-    `Inquiry reference: ${savedInquiryId}\n\n` +
-    'Please sign in to the staff portal to review it.';
+        const notificationBody =
+            'A new inquiry has been submitted through the SRCA website.\n\n' +
+            `Inquiry reference: ${savedInquiryId}\n\n` +
+            'Please sign in to the staff portal to review it.';
 
-const emailJobs = [
-    {
-        to: email,
-        subject: 'Thank you for contacting SRCA',
-        text: confirmationBody
-    }
-];
+        const emailJobs = [
+            {
+                to: email,
+                subject: 'Thank you for contacting SRCA',
+                text: confirmationBody
+            }
+        ];
 
-if (process.env.STAFF_NOTIFICATION_EMAIL) {
-    emailJobs.push({
-        to: process.env.STAFF_NOTIFICATION_EMAIL,
-        subject: 'New SRCA Website Inquiry',
-        text: notificationBody
-    });
-}
+        if (process.env.STAFF_NOTIFICATION_EMAIL) {
+            emailJobs.push({
+                to: process.env.STAFF_NOTIFICATION_EMAIL,
+                subject: 'New SRCA Website Inquiry',
+                text: notificationBody
+            });
+        }
 
-const emailResults = await Promise.allSettled(
-    emailJobs.map(job => sendEmail(job))
-);
+        const emailResults = await Promise.allSettled(
+            emailJobs.map(job => sendEmail(job))
+        );
 
-for (const result of emailResults) {
-    if (result.status === 'rejected') {
-        console.error('Inquiry email could not be sent.');
-    }
-}
+        for (const result of emailResults) {
+            if (result.status === 'rejected') {
+                console.error('Inquiry email could not be sent.');
+            }
+        }
 
         return res.render('public/contact', {
             formData: {},
@@ -813,6 +830,7 @@ for (const result of emailResults) {
 
 });
 
+// Handle GET requests for /privacy.
 router.get('/privacy', (req, res) => {
     res.render('public/privacy');
 });

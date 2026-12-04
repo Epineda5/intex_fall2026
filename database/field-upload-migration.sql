@@ -1,3 +1,4 @@
+-- Database field upload migration for the SRCA application.
 BEGIN;
 
 ALTER TABLE src.photos

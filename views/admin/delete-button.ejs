@@ -1,0 +1,35 @@
+<%# Render the permanent deletion form and confirmation control. %><% if (isAdmin) { %>
+
+    <form
+        method="POST"
+        action="/admin/records/<%= recordType %>/<%= recordId %>/delete"
+        style="display: inline-block; margin: 4px 0;"
+        onsubmit="return confirm('Permanently delete this record? This cannot be undone.');">
+
+        <input
+            type="hidden"
+            name="_csrf"
+            value="<%= csrfToken %>">
+
+        <button
+            type="submit"
+            class="admin-button"
+            style="
+                background: #b42318;
+                color: white;
+                border: none;
+                padding: 7px 12px;
+                border-radius: 6px;
+                cursor: pointer;
+            ">
+            Delete
+        </button>
+
+    </form>
+
+<% } %>
+
+<%- include('hide-button', {
+    recordType: recordType,
+    recordId: recordId
+}) %>

@@ -1,5 +1,7 @@
+// Retrieve stories eligible for public display.
 const db = require('../config/db');
 
+// Helper: get public stories.
 async function getPublicStories() {
     const result = await db.raw(`
         SELECT

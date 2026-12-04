@@ -1,3 +1,4 @@
+// Support managed website content and default values.
 const pages = {
     "home": {
         "title": "Homepage",
@@ -2258,6 +2259,7 @@ pages.contact = {
     ]
 };
 
+// Helper: get defaults.
 function getDefaults(slug) {
     if (!Object.hasOwn(pages, slug)) return {};
 

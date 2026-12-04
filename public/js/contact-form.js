@@ -243,7 +243,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (
                 field.required &&
                 (field.type === 'text' ||
-                 field.tagName === 'TEXTAREA') &&
+                    field.tagName === 'TEXTAREA') &&
                 !field.value.trim()
             ) {
 

@@ -1,6 +1,8 @@
+// Support managed website content and default values.
 const db = require('../config/db');
 const { getDefaults } = require('../config/website-content');
 
+// Helper: get published content.
 async function getPublishedContent(slug) {
     const defaults = getDefaults(slug);
 

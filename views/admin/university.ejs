@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<%# Display university projects, applications, rubrics and milestones. %><!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -191,11 +191,16 @@
 
                     %>
 
-                        <article class="project-card">
+                        <article class="project-card" data-managed-record>
 
                             <div class="project-header">
 
                                 <h2><%= project.title %></h2>
+
+                                <%- include('delete-button', {
+                                recordType: 'universityProject',
+                                recordId: project.university_project_id
+                            }) %>
 
                                 <span class="status-badge">
                                     <%= project.status %>
@@ -250,7 +255,7 @@
 
                                 <% projectCriteria.forEach(criterion => { %>
 
-    <div class="project-card">
+    <div class="project-card" data-managed-record>
 
         <p>
             <strong><%= criterion.name %></strong>
@@ -301,6 +306,11 @@
                     </button>
 
                 </form>
+
+                <%- include('delete-button', {
+                    recordType: 'criterion',
+                    recordId: criterion.criterion_id
+                }) %>
 
             </details>
 
@@ -386,11 +396,42 @@
 
                     %>
 
-                        <article class="application-card">
+                        <article class="application-card" data-managed-record>
 
                             <div class="project-header">
 
                                 <h3><%= application.team_name %></h3>
+
+                                <%- include('edit-record', {
+    recordType: 'application',
+    recordId: application.application_id,
+    fields: [
+        {
+            name: 'team_name',
+            label: 'Team Name',
+            value: application.team_name,
+            limit: 150
+        },
+        {
+            name: 'university',
+            label: 'University',
+            value: application.university,
+            limit: 150
+        },
+        {
+            name: 'proposal',
+            label: 'Project Proposal',
+            value: application.proposal,
+            limit: 10000,
+            multiline: true
+        }
+    ]
+}) %>
+
+                                <%- include('delete-button', {
+                                recordType: 'application',
+                                recordId: application.application_id
+                            }) %>
 
                                 <span class="status-badge">
                                     <%= application.status %>
@@ -477,7 +518,7 @@
 
                                     %>
 
-                                        <tr>
+                                        <tr data-managed-record>
 
                                             <td><%= milestone.title %></td>
 
@@ -508,6 +549,11 @@
                                             <td>
                                                 <%= milestone.paid_at
                                                     ? 'Paid' : 'Unpaid' %>
+
+                                                    <%- include('delete-button', {
+                                                    recordType: 'milestone',
+                                                    recordId: milestone.milestone_id
+                                                }) %>
                                             </td>
 
                                         </tr>

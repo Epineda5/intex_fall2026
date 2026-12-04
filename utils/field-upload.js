@@ -1,3 +1,4 @@
+// Helper: invalid.
 function invalid(message) {
     return Object.assign(new Error(message), { status: 400 });
 }

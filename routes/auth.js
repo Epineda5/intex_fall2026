@@ -1,3 +1,4 @@
+// Handle authentication and access checks for the application.
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { authenticator } = require('otplib');
@@ -19,6 +20,7 @@ const loginLimiter = rateLimit({
     message: 'Too many attempts. Please try again later.'
 });
 
+// Helper: csrf token.
 function csrfToken(req) {
     if (!req.session.authCsrf) {
         req.session.authCsrf = crypto.randomBytes(32).toString('hex');
@@ -27,6 +29,7 @@ function csrfToken(req) {
     return req.session.authCsrf;
 }
 
+// Helper: verify csrf.
 function verifyCsrf(req, res, next) {
     if (!req.session.authCsrf ||
         req.body.csrfToken !== req.session.authCsrf) {
@@ -36,6 +39,7 @@ function verifyCsrf(req, res, next) {
     next();
 }
 
+// Helper: render login.
 function renderLogin(req, res, error = null) {
     return res.render('admin/login', {
         title: 'Staff Login',
@@ -44,21 +48,25 @@ function renderLogin(req, res, error = null) {
     });
 }
 
+// Helper: get staff.
 function getStaff() {
     return db('src.staff_users as u')
         .join('src.roles as r', 'u.role_id', 'r.role_id')
         .select('u.*', 'r.name as role');
 }
 
+// Helper: pending valid.
 function pendingValid(req) {
     return req.session.pendingUserId &&
         req.session.pendingUntil > Date.now();
 }
 
+// Handle GET requests for /staff-login.
 router.get('/staff-login', (req, res) => {
     renderLogin(req, res);
 });
 
+// Handle POST requests for /staff-login.
 router.post('/staff-login', loginLimiter, verifyCsrf,
     async (req, res, next) => {
         try {
@@ -101,6 +109,7 @@ router.post('/staff-login', loginLimiter, verifyCsrf,
     }
 );
 
+// Handle GET requests for /staff-mfa.
 router.get('/staff-mfa', async (req, res, next) => {
     try {
         if (!pendingValid(req)) {
@@ -155,6 +164,7 @@ router.get('/staff-mfa', async (req, res, next) => {
     }
 });
 
+// Handle POST requests for /staff-mfa.
 router.post('/staff-mfa', loginLimiter, verifyCsrf,
     async (req, res, next) => {
         try {

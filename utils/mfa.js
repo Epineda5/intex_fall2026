@@ -1,5 +1,7 @@
+// Support multi-factor authentication utilities.
 const crypto = require('crypto');
 
+// Helper: get key.
 function getKey() {
     const key = process.env.MFA_ENCRYPTION_KEY;
 
@@ -10,6 +12,7 @@ function getKey() {
     return Buffer.from(key, 'hex');
 }
 
+// Helper: encrypt secret.
 function encryptSecret(secret) {
     const iv = crypto.randomBytes(12);
 
@@ -33,6 +36,7 @@ function encryptSecret(secret) {
     ].join(':');
 }
 
+// Helper: decrypt secret.
 function decryptSecret(value) {
     const [iv, tag, encrypted] = value
         .split(':')

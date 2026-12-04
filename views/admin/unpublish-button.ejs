@@ -1,0 +1,30 @@
+<%# Render the story unpublishing control. %><% if (canEdit) { %>
+
+    <form
+        method="POST"
+        action="/admin/stories/<%= storyId %>/unpublish"
+        style="display: inline-block; margin: 4px 0;"
+        onsubmit="return confirm('Remove this story from the public website?');">
+
+        <input
+            type="hidden"
+            name="_csrf"
+            value="<%= csrfToken %>">
+
+        <button
+            type="submit"
+            class="admin-button"
+            style="
+                background: #946200;
+                color: white;
+                border: none;
+                padding: 7px 12px;
+                border-radius: 6px;
+                cursor: pointer;
+            ">
+            Unpublish
+        </button>
+
+    </form>
+
+<% } %>

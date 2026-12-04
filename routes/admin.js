@@ -1021,6 +1021,14 @@ router.get('/field-reviews', async (req, res, next) => {
             ])
             : [[], [], []];
 
+        const managedProjects = isAdmin
+            ? await db('src.projects').orderBy('name')
+            : [];
+
+        const managedBusinesses = isAdmin
+            ? await db('src.businesses').orderBy('name')
+            : [];
+
         res.render('admin/field-reviews', {
             title: 'Field Entry Reviews',
             activePage: 'field-reviews',
@@ -1029,6 +1037,8 @@ router.get('/field-reviews', async (req, res, next) => {
             pillars,
             locations,
             projects,
+            managedProjects,
+            managedBusinesses,
             created: req.query.created || ''
         });
 
@@ -2844,26 +2854,26 @@ router.post('/stories/create', canEdit, async (req, res, next) => {
 router.post('/stories/:id/save', canEdit, async (req, res, next) => {
     try {
         const title = clean(req.body.title);
-const body = clean(req.body.body);
-const action = req.body.action;
+        const body = clean(req.body.body);
+        const action = req.body.action;
 
-// Read and validate the selected photograph.
-const photoId = clean(req.body.photo_id);
+        // Read and validate the selected photograph.
+        const photoId = clean(req.body.photo_id);
 
-if (photoId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(photoId)) {
-    return res.status(400).send('Invalid photograph ID.');
-}
+        if (photoId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(photoId)) {
+            return res.status(400).send('Invalid photograph ID.');
+        }
 
-// Require consent confirmation before publishing.
-if (
-    action === 'publish' &&
-    photoId &&
-    req.body.photo_confirmed !== 'yes'
-) {
-    return res.status(400).send(
-        'Confirm participant consent before publishing a photograph.'
-    );
-}
+        // Require consent confirmation before publishing.
+        if (
+            action === 'publish' &&
+            photoId &&
+            req.body.photo_confirmed !== 'yes'
+        ) {
+            return res.status(400).send(
+                'Confirm participant consent before publishing a photograph.'
+            );
+        }
 
         if (!title || title.length > 200 || !body ||
             !['draft', 'publish'].includes(action)) {
@@ -2940,24 +2950,24 @@ if (
             }
 
             // Verify the photograph belongs to an approved entry
-// associated with this story and has valid consent.
-if (photoId) {
+            // associated with this story and has valid consent.
+            if (photoId) {
 
-    const photo = await eligiblePhotos(trx)
-        .where('ph.photo_id', photoId)
-        .where('e.project_id', story.project_id)
-        .whereIn('ph.entry_id', entryIds)
-        .select('ph.photo_id')
-        .first();
+                const photo = await eligiblePhotos(trx)
+                    .where('ph.photo_id', photoId)
+                    .where('e.project_id', story.project_id)
+                    .whereIn('ph.entry_id', entryIds)
+                    .select('ph.photo_id')
+                    .first();
 
-    if (!photo) {
-        throw Object.assign(
-            new Error('Photograph is not eligible for publication.'),
-            { status: 400 }
-        );
-    }
+                if (!photo) {
+                    throw Object.assign(
+                        new Error('Photograph is not eligible for publication.'),
+                        { status: 400 }
+                    );
+                }
 
-}
+            }
 
             const [version] = await trx('src.content_versions')
                 .insert({
@@ -2971,14 +2981,14 @@ if (photoId) {
                 .returning('version_id');
 
             // Associate the selected photograph with this story version.
-if (photoId) {
+            if (photoId) {
 
-    await trx('src.content_photos').insert({
-        version_id: version.version_id,
-        photo_id: photoId
-    });
+                await trx('src.content_photos').insert({
+                    version_id: version.version_id,
+                    photo_id: photoId
+                });
 
-}
+            }
 
             for (const consent of consents) {
                 await trx('src.content_consents').insert({
@@ -3148,28 +3158,28 @@ router.get('/stories', async (req, res, next) => {
                 : [];
 
             // Load eligible photographs associated with this story.
-story.availablePhotos = await eligiblePhotos(db)
-    .where('e.project_id', story.project_id)
-    .whereIn(
-        'ph.entry_id',
-        story.linkedConsents.map(c => c.entry_id)
-    )
-    .select(
-        'ph.photo_id',
-        'ph.captured_at'
-    )
-    .orderBy('ph.captured_at', 'desc');
+            story.availablePhotos = await eligiblePhotos(db)
+                .where('e.project_id', story.project_id)
+                .whereIn(
+                    'ph.entry_id',
+                    story.linkedConsents.map(c => c.entry_id)
+                )
+                .select(
+                    'ph.photo_id',
+                    'ph.captured_at'
+                )
+                .orderBy('ph.captured_at', 'desc');
 
-// Retrieve the photograph selected in the latest version.
-const selectedPhoto = story.latestVersion
-    ? await db('src.content_photos')
-        .where('version_id', story.latestVersion.version_id)
-        .first()
-    : null;
+            // Retrieve the photograph selected in the latest version.
+            const selectedPhoto = story.latestVersion
+                ? await db('src.content_photos')
+                    .where('version_id', story.latestVersion.version_id)
+                    .first()
+                : null;
 
-story.selectedPhotoId = selectedPhoto
-    ? selectedPhoto.photo_id
-    : null;
+            story.selectedPhotoId = selectedPhoto
+                ? selectedPhoto.photo_id
+                : null;
         }
 
         res.render('admin/stories', {
@@ -3851,6 +3861,354 @@ router.get('/audit-log', adminOnly, async (req, res, next) => {
     }
 });
 
-// REMAINING ADMIN PAGES
+// Record types that administrators are allowed to remove.
+const removableRecords = {
+    contact: {
+        table: 'contacts',
+        key: 'contact_id',
+        redirect: '/admin/crm'
+    },
+    inquiry: {
+        table: 'inquiries',
+        key: 'inquiry_id',
+        redirect: '/admin/crm'
+    },
+    photo: {
+        table: 'photos',
+        key: 'photo_id',
+        redirect: '/admin/stories#photos'
+    },
+    universityProject: {
+        table: 'university_projects',
+        key: 'university_project_id',
+        redirect: '/admin/university'
+    },
+    application: {
+        table: 'applications',
+        key: 'application_id',
+        redirect: '/admin/university'
+    },
+    criterion: {
+        table: 'rubric_criteria',
+        key: 'criterion_id',
+        redirect: '/admin/university'
+    },
+    milestone: {
+        table: 'milestones',
+        key: 'milestone_id',
+        redirect: '/admin/university'
+    }
+};
+
+// Remove records without bypassing database relationships.
+router.post('/records/:type/:id/delete', adminOnly,
+    async (req, res, next) => {
+
+        const type = req.params.type;
+        const id = req.params.id;
+
+        if (!Object.hasOwn(removableRecords, type)) {
+            return res.status(400).send('Invalid record type.');
+        }
+
+        const record = removableRecords[type];
+
+        const validUUID =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+        if (
+            type === 'photo'
+                ? !validUUID.test(id)
+                : !validId(id)
+        ) {
+            return res.status(400).send('Invalid record ID.');
+        }
+
+        try {
+            await db.transaction(async trx => {
+
+                const existing = await trx(`src.${record.table}`)
+                    .where(record.key, id)
+                    .forUpdate()
+                    .first(record.key);
+
+                if (!existing) {
+                    throw Object.assign(
+                        new Error('Record not found.'),
+                        { status: 404 }
+                    );
+                }
+
+                // Preserve dependent records instead of cascading deletion.
+                const dependencies = await trx.raw(`
+                    SELECT
+                        ns.nspname AS schema_name,
+                        child.relname AS table_name,
+                        attr.attname AS column_name,
+                        cardinality(c.conkey) AS key_count
+                    FROM pg_constraint c
+                    JOIN pg_class child
+                        ON child.oid = c.conrelid
+                    JOIN pg_namespace ns
+                        ON ns.oid = child.relnamespace
+                    JOIN pg_attribute attr
+                        ON attr.attrelid = c.conrelid
+                        AND attr.attnum = c.conkey[1]
+                    WHERE c.contype = 'f'
+                        AND c.confrelid = to_regclass(?)
+                `, [`src.${record.table}`]);
+
+                for (const dependency of dependencies.rows) {
+
+                    if (Number(dependency.key_count) !== 1) {
+                        throw Object.assign(
+                            new Error('Record requires manual review.'),
+                            { status: 409 }
+                        );
+                    }
+
+                    const linked = await trx
+                        .withSchema(dependency.schema_name)
+                        .table(dependency.table_name)
+                        .where(dependency.column_name, id)
+                        .first(dependency.column_name);
+
+                    if (linked) {
+                        throw Object.assign(
+                            new Error(
+                                'This record has linked information and cannot safely be deleted.'
+                            ),
+                            { status: 409 }
+                        );
+                    }
+                }
+
+                await trx(`src.${record.table}`)
+                    .where(record.key, id)
+                    .del();
+
+                // Keep a permanent record of administrative deletion.
+                await trx('src.audit_logs').insert({
+                    user_id: staffId(req),
+                    action: 'delete',
+                    entity_type: type,
+                    entity_key: String(id),
+                    occurred_at: new Date(),
+                    details: JSON.stringify({
+                        table: record.table
+                    })
+                });
+            });
+
+            res.redirect(record.redirect);
+
+        } catch (err) {
+
+            if (err.status === 404 || err.status === 409) {
+                return res.status(err.status).send(err.message);
+            }
+
+            if (err.code === '23503') {
+                return res.status(409).send(
+                    'This record is linked to other information.'
+                );
+            }
+
+            next(err);
+        }
+    }
+);
+
+// Remove a story from the public website without losing its history.
+router.post('/stories/:id/unpublish', canEdit,
+    async (req, res, next) => {
+
+        try {
+            const id = req.params.id;
+
+            if (!validId(id)) {
+                return res.status(400).send('Invalid story ID.');
+            }
+
+            const updated = await table('content_pages')
+                .where('page_id', id)
+                .where('slug', 'like', 'story-%')
+                .update({
+                    status: 'draft'
+                });
+
+            if (!updated) {
+                return res.status(404).send('Story not found.');
+            }
+
+            await audit(req, 'unpublish', 'story', id, {});
+
+            res.redirect('/admin/stories#stories');
+
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+// Define which record fields staff are allowed to edit.
+const editableRecords = {
+    photo: {
+        table: 'photos',
+        key: 'photo_id',
+        fields: { caption: 500 },
+        redirect: '/admin/stories'
+    },
+    application: {
+        table: 'applications',
+        key: 'application_id',
+        fields: {
+            team_name: 150,
+            university: 150,
+            proposal: 10000
+        },
+        redirect: '/admin/university'
+    },
+    project: {
+        table: 'projects',
+        key: 'project_id',
+        fields: {
+            name: 150,
+            description: 10000
+        },
+        redirect: '/admin/field-reviews'
+    },
+    business: {
+        table: 'businesses',
+        key: 'business_id',
+        fields: {
+            name: 150,
+            description: 10000
+        },
+        redirect: '/admin/field-reviews'
+    },
+    fieldEntry: {
+        table: 'field_entries',
+        key: 'entry_id',
+        fields: { notes: 10000 },
+        redirect: '/admin/field-reviews'
+    }
+};
+
+// Save permitted record changes and record the staff action.
+router.post('/records/:type/:id/edit', canEdit,
+    async (req, res, next) => {
+
+        const { type, id } = req.params;
+
+        if (!Object.hasOwn(editableRecords, type)) {
+            return res.status(400).send('Invalid record type.');
+        }
+
+        const record = editableRecords[type];
+
+        const uuidPattern =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+        const valid = ['photo', 'fieldEntry'].includes(type)
+            ? uuidPattern.test(id)
+            : validId(id);
+
+        if (!valid) {
+            return res.status(400).send('Invalid record ID.');
+        }
+
+        const changes = {};
+
+        for (const [field, limit] of Object.entries(record.fields)) {
+
+            if (typeof req.body[field] !== 'string') {
+                continue;
+            }
+
+            const value = req.body[field].trim();
+
+            if (value.length > limit) {
+                return res.status(400).send(
+                    `${field} exceeds the permitted length.`
+                );
+            }
+
+            if (
+                ['name', 'team_name', 'university'].includes(field)
+                && !value
+            ) {
+                return res.status(400).send(
+                    `${field} cannot be empty.`
+                );
+            }
+
+            changes[field] = value;
+        }
+
+        if (!Object.keys(changes).length) {
+            return res.status(400).send('No changes provided.');
+        }
+
+        try {
+            await db.transaction(async trx => {
+
+                const query = trx(`src.${record.table}`)
+                    .where(record.key, id);
+
+                const existing = await query.clone()
+                    .forUpdate()
+                    .first();
+
+                if (!existing) {
+                    throw Object.assign(
+                        new Error('Record not found.'),
+                        { status: 404 }
+                    );
+                }
+
+                // Approved field submissions must retain their history.
+                if (type === 'fieldEntry') {
+
+                    if (existing.review_status === 'approved') {
+                        throw Object.assign(
+                            new Error(
+                                'Approved entries cannot be edited here.'
+                            ),
+                            { status: 409 }
+                        );
+                    }
+
+                    changes.updated_at = new Date();
+                    changes.revision =
+                        Number(existing.revision || 0) + 1;
+                }
+
+                await query.update(changes);
+
+                await trx('src.audit_logs').insert({
+                    user_id: staffId(req),
+                    action: 'update',
+                    entity_type: type,
+                    entity_key: String(id),
+                    occurred_at: new Date(),
+                    details: JSON.stringify({
+                        fields: Object.keys(changes)
+                    })
+                });
+            });
+
+            res.redirect(record.redirect);
+
+        } catch (err) {
+
+            if (err.status === 404 || err.status === 409) {
+                return res.status(err.status).send(err.message);
+            }
+
+            next(err);
+        }
+    }
+);
 
 module.exports = router;

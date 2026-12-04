@@ -1,0 +1,9 @@
+<%# Render the browser-local record visibility control. %><% if (isAdmin) { %>
+    <button
+        type="button"
+        class="admin-button"
+        data-hide-record="<%= recordType %>:<%= recordId %>"
+        style="background: #64748b; color: white;">
+        Hide
+    </button>
+<% } %>

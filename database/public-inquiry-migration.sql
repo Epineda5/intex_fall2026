@@ -1,3 +1,4 @@
+-- Database public inquiry migration for the SRCA application.
 BEGIN;
 
 -- 1. Extend contacts with additional contact information.

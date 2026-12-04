@@ -1,3 +1,4 @@
+-- Database session migration for the SRCA application.
 CREATE TABLE IF NOT EXISTS src.staff_sessions (
     sid VARCHAR PRIMARY KEY,
     sess JSON NOT NULL,

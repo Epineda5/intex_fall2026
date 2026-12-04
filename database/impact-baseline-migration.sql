@@ -1,3 +1,4 @@
+-- Database impact baseline migration for the SRCA application.
 CREATE TABLE IF NOT EXISTS src.impact_baselines (
     metric_type_id BIGINT PRIMARY KEY
         REFERENCES src.metric_types(metric_type_id),

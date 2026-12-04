@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<%# Display approved donor updates and record visibility controls. %><!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -111,7 +111,7 @@
 
                 <% updates.forEach(update => { %>
 
-                    <article class="donor-update-card">
+                    <article class="donor-update-card" data-managed-record>
 
                         <span class="status-badge"
                               style="background: #e9f4e9;
@@ -124,6 +124,11 @@
                         <h3 style="margin-top: 15px;">
                             <%= update.title %>
                         </h3>
+
+                        <%- include('hide-button', {
+    recordType: 'donorUpdate',
+    recordId: update.donor_update_id
+}) %>
 
                         <div class="donor-update-meta">
 

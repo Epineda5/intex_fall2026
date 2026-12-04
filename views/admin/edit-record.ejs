@@ -1,0 +1,57 @@
+<%# Render the shared editing form for permitted record fields. %><% if (canEdit) { %>
+
+    <details style="margin: 12px 0;">
+
+        <summary style="cursor: pointer; font-weight: 600;">
+            Edit Details
+        </summary>
+
+        <form
+            method="POST"
+            action="/admin/records/<%= recordType %>/<%= recordId %>/edit"
+            style="padding: 12px 0;">
+
+            <input
+                type="hidden"
+                name="_csrf"
+                value="<%= csrfToken %>">
+
+            <% fields.forEach(field => { %>
+
+                <label style="display: block; margin-top: 10px;">
+                    <%= field.label %>
+                </label>
+
+                <% if (field.multiline) { %>
+
+                    <textarea
+                        name="<%= field.name %>"
+                        rows="4"
+                        maxlength="<%= field.limit %>"
+                        style="width: 100%;"><%= field.value || '' %></textarea>
+
+                <% } else { %>
+
+                    <input
+                        type="text"
+                        name="<%= field.name %>"
+                        value="<%= field.value || '' %>"
+                        maxlength="<%= field.limit %>"
+                        style="width: 100%;">
+
+                <% } %>
+
+            <% }); %>
+
+            <button
+                type="submit"
+                class="admin-button"
+                style="margin-top: 12px;">
+                Save Changes
+            </button>
+
+        </form>
+
+    </details>
+
+<% } %>

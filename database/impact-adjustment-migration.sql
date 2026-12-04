@@ -1,3 +1,4 @@
+-- Database impact adjustment migration for the SRCA application.
 BEGIN;
 
 -- Identify fictional or demonstration projects.

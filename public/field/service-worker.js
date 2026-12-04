@@ -1,3 +1,4 @@
+// Handle service worker lifecycle and offline resource requests.
 const CACHE_NAME = 'srca-field-v14';
 
 const STATIC_FILES = [

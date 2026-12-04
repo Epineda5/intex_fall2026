@@ -152,11 +152,11 @@ function validCoordinates(project) {
     const longitude = Number(project.longitude);
 
     return Number.isFinite(latitude) &&
-           Number.isFinite(longitude) &&
-           latitude >= -90 &&
-           latitude <= 90 &&
-           longitude >= -180 &&
-           longitude <= 180;
+        Number.isFinite(longitude) &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180;
 
 }
 
@@ -202,8 +202,8 @@ async function loadProjects() {
         projects = data.filter(project => {
 
             return project &&
-                   typeof project.title === 'string' &&
-                   Object.hasOwn(programs, project.program);
+                typeof project.title === 'string' &&
+                Object.hasOwn(programs, project.program);
 
         });
 
@@ -306,7 +306,7 @@ function displayProjects() {
     const filteredProjects = projects.filter(project => {
 
         return selectedProgram === 'all' ||
-               project.program === selectedProgram;
+            project.program === selectedProgram;
 
     });
 

@@ -1,3 +1,4 @@
+// Helper: configure entry types.
 function configureEntryTypes() {
 
     const type = document.getElementById('entry_type');

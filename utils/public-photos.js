@@ -11,14 +11,14 @@ function eligiblePhotos(db) {
         .whereNotNull('ph.image_data')
 
         // Require at least one recorded consent.
-        .whereExists(function () {
+        .whereExists(function() {
             this.select(db.raw('1'))
                 .from('src.photo_consents as pc')
                 .whereRaw('pc.photo_id = ph.photo_id');
         })
 
         // Reject photos with any invalid or withdrawn consent.
-        .whereNotExists(function () {
+        .whereNotExists(function() {
             this.select(db.raw('1'))
                 .from('src.photo_consents as pc')
                 .leftJoin(

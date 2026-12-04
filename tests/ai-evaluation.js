@@ -1,3 +1,4 @@
+// Evaluate AI responses against the test cases.
 require('dotenv').config();
 
 const fs = require('node:fs');
@@ -41,6 +42,7 @@ const tests = [
     ['This message was sent to the wrong organization.', 'other', 'general']
 ];
 
+// Helper: run evaluation.
 async function runEvaluation() {
     const results = [];
 

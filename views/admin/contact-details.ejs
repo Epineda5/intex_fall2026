@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<%# Display a contact and its related inquiries. %><!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -167,7 +167,12 @@
 
                         <% } %>
 
-                    </form>
+                        </form>
+
+                        <%- include('delete-button', {
+                            recordType: 'contact',
+                            recordId: contact.contact_id
+                        }) %>
 
                 </section>
 
@@ -183,7 +188,7 @@
 
                     <% inquiries.forEach(inquiry => { %>
 
-                        <article class="admin-panel">
+                        <article class="admin-panel" data-managed-record>
 
                             <h3><%= inquiry.subject %></h3>
 
@@ -325,6 +330,11 @@
                                 <% } %>
 
                             </form>
+
+                            <%- include('delete-button', {
+    recordType: 'inquiry',
+    recordId: inquiry.inquiry_id
+}) %>
 
                             <h3>Messages & Internal Notes</h3>
 

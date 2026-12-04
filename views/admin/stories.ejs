@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<%# Display story publishing, consent and photo management controls. %><!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -466,11 +466,29 @@
     );
                     %>
 
-                    <div class="consent-card">
+                    <div class="consent-card" data-managed-record>
 
                         <div class="consent-header">
 
                             <h3><%= photo.caption || 'Untitled Photo' %></h3>
+
+                            <%- include('edit-record', {
+    recordType: 'photo',
+    recordId: photo.photo_id,
+    fields: [
+        {
+            name: 'caption',
+            label: 'Photo Caption',
+            value: photo.caption,
+            limit: 500
+        }
+    ]
+}) %>
+
+                            <%- include('delete-button', {
+                                recordType: 'photo',
+                                recordId: photo.photo_id
+                            }) %>
 
                             <span class="consent-status
                                 <%= permissionsVerified
@@ -639,6 +657,7 @@
                 <% } %>
 
                 <% stories.forEach(story => { %>
+                    <div data-managed-record>
                     <% if (canEdit && story.latestVersion) { %>
     <details class="consent-card" style="margin-bottom: 15px;">
         <summary style="cursor: pointer; font-weight: 600;">
@@ -737,6 +756,15 @@
             </button>
 
         </form>
+
+        <% if (story.status === 'published') { %>
+
+        <%- include('unpublish-button', {
+            storyId: story.page_id
+        }) %>
+
+        <% } %>
+
     </details>
 <% } %>
 
@@ -746,6 +774,10 @@
                         <div class="consent-header">
 
                             <h3><%= story.title %></h3>
+                            <%- include('hide-button', {
+                                recordType: 'story',
+                                recordId: story.page_id
+                            }) %>
 
                             <span class="consent-status consent-pending">
                                 <%= story.status %>
@@ -759,6 +791,8 @@
                         </p>
 
                     </div>
+
+                </div>
 
                 <% }); %>
 

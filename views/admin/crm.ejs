@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<%# Display inquiry and contact management controls and filters. %><!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -292,7 +292,7 @@
 
                                     <% inquiries.forEach(inquiry => { %>
 
-                                        <tr>
+                                        <tr data-managed-record>
 
                                             <td>
                                                 <%= inquiry.first_name %>
@@ -328,6 +328,11 @@
                                                 <a href="/admin/crm/contacts/<%= inquiry.contact_id %>">
                                                     View Details
                                                 </a>
+
+                                                <%- include('delete-button', {
+                                                    recordType: 'inquiry',
+                                                    recordId: inquiry.inquiry_id
+                                                }) %>
 
                                             </td>
 
@@ -373,7 +378,7 @@
 
                                     <% contacts.forEach(contact => { %>
 
-                                        <tr>
+                                        <tr data-managed-record>
 
                                             <td>
                                                 <%= contact.first_name %>
@@ -393,6 +398,11 @@
                                                 <a href="/admin/crm/contacts/<%= contact.contact_id %>">
                                                     View Contact
                                                 </a>
+
+                                                <%- include('delete-button', {
+                                                recordType: 'contact',
+                                                recordId: contact.contact_id
+                                            }) %>
 
                                             </td>
 

@@ -1,3 +1,4 @@
+// Retrieve and prepare impact statistics.
 const db = require('../config/db');
 
 // Default display when a statistic is unavailable.
@@ -9,6 +10,7 @@ function unavailableStat() {
     };
 }
 
+// Helper: get impact stats.
 async function getImpactStats() {
 
     // Ensure every expected statistic always exists.
