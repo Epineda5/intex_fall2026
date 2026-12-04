@@ -324,7 +324,14 @@ tests/ai-evaluation-results.json
 To rerun the evaluation after configuring the Gemini API key:
 node tests/ai-evaluation.js
 AI Operating Costs
-AI operating costs depend on the number of requests, model pricing, and input and output token usage.
+
+The estimated monthly AI operating budget is $0–5 USD, assuming low to moderate inquiry volume, short text-based requests, and occasional donor update generation.
+
+Actual costs depend on the Gemini model used, request volume, input and output token consumption, and current API pricing.
+
+SRCA should monitor API usage regularly and configure spending limits or billing alerts where available.
+
+This estimate is a preliminary planning allowance rather than a verified production cost. AI usage should be reviewed after the first month of operation to establish a more accurate monthly budget.
 
 Final monthly cost estimates should be calculated using actual deployment assumptions and current Gemini API pricing.
 8. Database Architecture
@@ -1021,11 +1028,30 @@ SMTP provider	Email volume and service plan
 Media storage	Storage capacity and transfer usage, if added
 
 
-The final monthly cost range must be calculated using the actual deployed AWS resources, region, expected traffic, storage requirements, email volume, and AI usage.
+### Estimated Monthly Operating Budget
 
-The final cost estimate and assumptions should be included in the IS 404 infrastructure handoff document.
+| Service | Estimated Monthly Cost (USD) |
+|---|---:|
+| AWS Elastic Beanstalk | $0 additional charge |
+| Amazon EC2 | $10–25 |
+| Application Load Balancer | $18–30 |
+| Amazon RDS PostgreSQL | $15–35 |
+| Database storage and backups | $3–10 |
+| AWS Secrets Manager | $0.50–2 |
+| Data transfer | $1–5 |
+| DNS and domain | $1–3 |
+| Gemini API | $0–5 |
+| Email delivery | $0–5 |
+| **Total estimated monthly cost** | **$48.50–120** |
 
-No verified production monthly cost is claimed in this README.
+These preliminary estimates assume a small nonprofit deployment with low to moderate website traffic, limited database storage, occasional AI requests, and low email volume.
+
+Actual costs depend on the deployed AWS resource sizes, region, network configuration, storage consumption, and external service usage. Additional infrastructure, such as NAT gateways, may increase monthly costs.
+
+SRCA should configure AWS Budgets and billing alerts to monitor operating expenses and prevent unexpected charges.
+
+These figures are planning estimates rather than verified production billing amounts. Final infrastructure costs should be confirmed against the deployed resources and documented in the IS 404 infrastructure handoff.
+
 22. Testing and Quality Assurance
 The project requires testing across public, administrative, field, database, security, and infrastructure components.
 Public Website Testing
@@ -1232,6 +1258,30 @@ AI assistance supported tasks such as:
 The development team is responsible for reviewing AI-assisted work, understanding the implementation, integrating the system components, validating functionality, and testing the final solution.
 
 The final team disclosure must be reviewed and updated by all team members to accurately describe their actual AI use and independent contributions.
+
+Team Contributions and Independent Work
+
+AI tools were used as development assistants rather than replacements for team decision-making, technical understanding, or accountability.
+
+The team's contributions included:
+
+- Analyzing client requirements and identifying organizational pain points.
+- Prioritizing features based on client needs, project scope, and development constraints.
+- Creating wireframes, system architecture diagrams, data flow diagrams, and database designs.
+- Making decisions regarding application architecture, database relationships, and technology selection.
+- Integrating the public website, administrative portal, and field application.
+- Managing GitHub branches, pull requests, merge conflicts, and team collaboration.
+- Configuring AWS infrastructure and database connectivity.
+- Reviewing, modifying, debugging, and integrating AI-assisted code.
+- Performing manual functional testing and validating application behavior.
+- Preparing technical documentation and client handoff materials.
+
+AI assistance supported code generation, debugging, documentation, technical research, and implementation recommendations.
+
+The team remains responsible for the submitted solution, including its functionality, security, accuracy, and documented limitations. AI-generated recommendations and code were subject to team review and modification during development.
+
+All team members should review this disclosure to ensure it accurately represents their individual contributions and use of AI throughout the project.
+
 29. Academic Project Context
 This application was developed as part of the Fall 2026 Brigham Young University Information Systems INTEX project, sponsored by KPMG.
 
@@ -1247,3 +1297,135 @@ The SRCA digital platform provides an integrated foundation for establishing the
 By combining a public website, secure administrative portal, relational database, AI-assisted workflows, and mobile field application, the solution addresses SRCA's operational needs while providing opportunities for continued development.
 
 The long-term objective is to provide SRCA with a secure, maintainable, accessible, and sustainable system that supports its mission of improving lives and creating opportunities throughout the Solomon Islands.
+
+31. Brand Identity and Guidelines
+
+The SRCA digital platform uses a consistent visual identity across the public website, administrative portal, and field application. The design emphasizes trust, community, accessibility, and professionalism.
+
+Brand Color Palette
+
+| Color | HEX Code | Intended Use |
+|---|---|---|
+| Forest Green | #263C36 | Navigation and primary branding |
+| Terracotta | #9B462E | Primary buttons, links, and accents |
+| Cream | #F9F6EE | Primary page backgrounds |
+| Charcoal | #242D2B | Primary text |
+| Gold | #DFAE68 | Highlights and secondary accents |
+| Muted Gray | #62645B | Supporting text |
+| Warm White | #FFFDF7 | Secondary backgrounds |
+| Light Gray | #D9D5C9 | Borders and visual separation |
+
+Typography
+
+- Arial: Primary body text, navigation, forms, and administrative interfaces.
+- Georgia: Editorial headings and selected field application headings.
+- Sans-serif and serif fallback fonts maintain readability across devices without requiring external font downloads.
+
+Logo Usage
+
+- Use the full SRCA logo for public-facing branding and organizational materials.
+- Use a compact brand mark where screen space is limited.
+- Maintain the original logo proportions.
+- Avoid stretching, distorting, or unnecessarily recoloring the logo.
+- Use backgrounds that provide sufficient visual contrast.
+- Maintain appropriate spacing around the logo.
+
+Photography Guidelines
+
+- Use authentic imagery that represents Solomon Islands communities respectfully.
+- Emphasize community participation, dignity, empowerment, and sustainable development.
+- Obtain appropriate consent before publishing identifiable photographs.
+- Obtain guardian consent when photographs include minors.
+- Remove published photographs when applicable consent is withdrawn.
+- Compress and resize images to support low-bandwidth environments.
+
+Brand Asset Locations
+
+- Website logo: public/images/logo.png
+- Public website styling: public/css/style.css
+- Administrative styling: public/css/admin.css
+- Field application styling: public/field/field.css
+
+Editable logo source files and full-color, black, and white logo variations should accompany the final branding handoff in SVG, PNG, and PDF formats.
+
+Brand Ownership and Maintenance
+
+Final branding assets should be transferred to SRCA as part of the client handoff. Future maintainers should preserve visual consistency by using the established color palette, typography, and logo guidelines when introducing new content or functionality.
+
+32. Client Requirements Traceability Matrix
+
+The following matrix connects the client's requested capabilities to the implemented solution and identifies areas requiring additional development or verification.
+
+| Client Requirement | Solution | Status |
+|---|---|---|
+| Public organizational website | Public-facing EJS pages | Implemented |
+| Three organizational pillars | Dedicated pillar pages | Implemented |
+| Impact reporting | Database-backed impact metrics | Implemented |
+| Interactive impact map | Geographic visualization | Implemented |
+| Secure staff authentication | Database-backed authentication and MFA | Implemented |
+| Role-based access control | Owner, editor, and viewer permissions | Implemented |
+| Contact management | Administrative CRM | Implemented |
+| Inquiry management | Inquiry tracking and assignment | Implemented |
+| Website content management | CMS with draft and publishing workflows | Implemented |
+| Content version history | Version tracking and restoration | Implemented |
+| University engagement | University project board | Implemented |
+| Consent management | Consent recording and withdrawal workflows | Implemented |
+| Offline field data collection | PWA, service worker, and IndexedDB | Implemented |
+| Geographic field reporting | GPS coordinate collection | Implemented |
+| Field photo collection | Photo capture and compression | Implemented |
+| Field data synchronization | Synchronization queue | Implemented |
+| Duplicate prevention | Contact and field record validation | Implemented |
+| Synchronization conflict resolution | Conflict detection | Partially implemented |
+| AI inquiry classification | Gemini API integration | Implemented |
+| AI-assisted responses | Draft generation with human review | Implemented |
+| AI donor communications | AI-assisted donor update generation | Implemented |
+| AI classification evaluation | 30-inquiry accuracy evaluation | Tested: 96.67% |
+| Administrative accountability | Audit logging | Implemented |
+| Low-bandwidth performance | Image optimization and caching | Requires verification |
+| Accessibility compliance | Responsive and accessible interface design | Requires verification |
+| Offline acceptance testing | Ten-entry airplane mode test | Requires verification |
+| Database backup recovery | Documented recovery procedures | Requires verification |
+
+Status Definitions
+
+- Implemented: The capability is present in the application.
+- Tested: The capability has documented evaluation results.
+- Partially implemented: Core functionality exists, but additional development is required.
+- Requires verification: Implementation or supporting procedures exist, but formal acceptance testing remains outstanding.
+
+This matrix supports transparent communication with SRCA and provides future maintainers with a prioritized starting point for continued development.
+
+Implementation status does not imply that every capability has passed production acceptance testing. Refer to the testing and known limitations sections for additional details.
+
+33. Functional Testing and Acceptance Results
+
+Functional testing is used to verify that the application meets client requirements and behaves as expected across its major components.
+
+| Test | Expected Result | Result |
+|---|---|---|
+| Staff authentication | Valid credentials grant access | Passed |
+| Multi-factor authentication | Valid authenticator code grants access | Passed |
+| Role-based permissions | Owner, editor, and viewer permissions are enforced | Passed |
+| Contact creation | New contact is stored in the database | Passed |
+| Inquiry creation | Inquiry is stored and linked to a contact | Passed |
+| Duplicate contact prevention | Existing contact is reused | Passed |
+| AI inquiry classification | At least 80% classification accuracy | Passed: 96.67% |
+| CMS publishing | Published changes appear on the public website | Requires confirmation |
+| CMS version restoration | Previous content can be restored | Requires confirmation |
+| Offline data collection | Entries remain stored without connectivity | Requires confirmation |
+| Offline synchronization | Queued entries synchronize when connectivity returns | Requires confirmation |
+| Ten-entry airplane mode test | All ten entries synchronize without data loss | Pending verification |
+| First-load page size | Total transferred data remains under 1 MB | Pending verification |
+| Slow 3G performance | Page becomes readable within five seconds | Pending verification |
+| Accessibility compliance | Interface meets WCAG 2.2 AA requirements | Pending verification |
+| Database backup restoration | Database can be recovered successfully | Pending verification |
+
+Testing Methodology
+
+Testing includes manual functional testing, database verification, authentication testing, permission validation, and AI classification evaluation.
+
+Features requiring additional verification should be prioritized before production adoption. Future maintainers should repeat acceptance tests following significant application or infrastructure changes.
+
+Testing Limitations
+
+The presence of implemented functionality does not guarantee that every possible scenario has been tested. Outstanding verification requirements are documented to ensure transparency during the client handoff.
