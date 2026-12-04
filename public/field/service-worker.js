@@ -1,4 +1,4 @@
-const CACHE_NAME = 'srca-field-v13';
+const CACHE_NAME = 'srca-field-v14';
 
 const STATIC_FILES = [
     '/field/field.css',
@@ -66,8 +66,7 @@ self.addEventListener('fetch', event => {
     if (
         event.request.mode === 'navigate' &&
         (
-            url.pathname === '/field/' ||
-            url.pathname === '/field'
+            url.pathname.startsWith('/field/')
         )
     ) {
 
