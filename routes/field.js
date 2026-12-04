@@ -221,8 +221,52 @@ router.post('/submit', async (req, res, next) => {
                     );
                 }
 
-                // This entry was already saved.
-                return;
+                // Retrieve the existing metric and location for comparison.
+const existingMetric = await trx('src.metric_values')
+    .where('entry_id', entry_id)
+    .first();
+
+const existingLocation = await trx('src.locations')
+    .where('location_id', existing.location_id)
+    .first();
+
+// Distinguish identical retries from conflicting submissions.
+const matches =
+    String(existing.project_id) === String(project_id) &&
+    existing.entry_type === entry_type &&
+    String(existing.notes || '').trim() ===
+        String(notes || '').trim() &&
+    new Date(existing.observed_at).getTime() ===
+        observed.getTime() &&
+    existingMetric &&
+    String(existingMetric.metric_type_id) ===
+        String(metric_type_id) &&
+    Number(existingMetric.value) === amount &&
+    existingLocation &&
+    existingLocation.name === location_name.trim() &&
+    Math.abs(Number(existingLocation.latitude) - lat) < 0.000001 &&
+    Math.abs(Number(existingLocation.longitude) - lon) < 0.000001;
+
+// Preserve both versions instead of overwriting the server.
+if (!matches) {
+    throw Object.assign(
+        new Error('Conflicting entry versions.'),
+        {
+            status: 409,
+            server_version: {
+                entry_id: existing.entry_id,
+                notes: existing.notes,
+                revision: existing.revision,
+                review_status: existing.review_status,
+                value: existingMetric?.value,
+                metric_type_id: existingMetric?.metric_type_id
+            }
+        }
+    );
+}
+
+// Identical retry: the entry has already been stored.
+return;
 
             }
 
@@ -408,6 +452,21 @@ router.post('/submit', async (req, res, next) => {
         const storySaved =
             entry_type !== 'story' || Boolean(savedStory);
 
+        // Preserve the offline submission if its photos differ
+// from the permanently stored server version.
+if (savedEntry && !photoSaved) {
+    return res.status(409).json({
+        saved: false,
+        error: 'The submitted photos differ from the server record.',
+        server_version: {
+            entry_id: savedEntry.entry_id,
+            notes: savedEntry.notes,
+            revision: savedEntry.revision,
+            review_status: savedEntry.review_status
+        }
+    });
+}
+
         res.json({
             saved: activitySaved && photoSaved && storySaved,
             entry_id,
@@ -426,12 +485,14 @@ router.post('/submit', async (req, res, next) => {
             });
         }
 
-        if (err.status === 409) {
-            return res.status(409).json({
-                saved: false,
-                error: 'Entry conflict detected.'
-            });
-        }
+        // Return authorized conflict details for staff review.
+if (err.status === 409) {
+    return res.status(409).json({
+        saved: false,
+        error: 'Entry conflict detected.',
+        server_version: err.server_version || null
+    });
+}
 
         console.error('Field submission failed:', err.code || err.name);
 

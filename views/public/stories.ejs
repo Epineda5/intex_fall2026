@@ -143,6 +143,22 @@
 
                         <h2><%= story.title %></h2>
 
+                        <!-- Display photographs approved for this story version. -->
+<% (story.photos || []).forEach(photo => { %>
+
+    <img
+        src="/stories/photos/<%= story.version_id %>/<%= photo.photo_id %>"
+        alt="Community photograph accompanying <%= story.title %>"
+        loading="lazy"
+        decoding="async"
+        style="width: 100%;
+               height: auto;
+               border-radius: 8px;
+               margin-bottom: 20px;"
+    >
+
+<% }); %>
+
                         <div class="story-published-date">
 
                             Published

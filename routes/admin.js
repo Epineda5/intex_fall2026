@@ -8,6 +8,7 @@ const { pages: websitePages, getDefaults } = require('../config/website-content'
 const { generateAIResponse } = require('../utils/gemini');
 const bcrypt = require('bcryptjs');
 const { sendEmail } = require('../utils/email');
+const { eligiblePhotos } = require('../utils/public-photos');
 
 // Keep accepted inquiry statuses in one place for validation and filtering.
 const statuses = [
@@ -1681,6 +1682,7 @@ router.post('/content/manage/:slug/save',
             const definition = websitePages[slug];
             const action = req.body.action;
 
+
             if (!['draft', 'publish'].includes(action)) {
                 return res.status(400).send('Invalid action.');
             }
@@ -2842,8 +2844,26 @@ router.post('/stories/create', canEdit, async (req, res, next) => {
 router.post('/stories/:id/save', canEdit, async (req, res, next) => {
     try {
         const title = clean(req.body.title);
-        const body = clean(req.body.body);
-        const action = req.body.action;
+const body = clean(req.body.body);
+const action = req.body.action;
+
+// Read and validate the selected photograph.
+const photoId = clean(req.body.photo_id);
+
+if (photoId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(photoId)) {
+    return res.status(400).send('Invalid photograph ID.');
+}
+
+// Require consent confirmation before publishing.
+if (
+    action === 'publish' &&
+    photoId &&
+    req.body.photo_confirmed !== 'yes'
+) {
+    return res.status(400).send(
+        'Confirm participant consent before publishing a photograph.'
+    );
+}
 
         if (!title || title.length > 200 || !body ||
             !['draft', 'publish'].includes(action)) {
@@ -2919,6 +2939,26 @@ router.post('/stories/:id/save', canEdit, async (req, res, next) => {
                 throw error;
             }
 
+            // Verify the photograph belongs to an approved entry
+// associated with this story and has valid consent.
+if (photoId) {
+
+    const photo = await eligiblePhotos(trx)
+        .where('ph.photo_id', photoId)
+        .where('e.project_id', story.project_id)
+        .whereIn('ph.entry_id', entryIds)
+        .select('ph.photo_id')
+        .first();
+
+    if (!photo) {
+        throw Object.assign(
+            new Error('Photograph is not eligible for publication.'),
+            { status: 400 }
+        );
+    }
+
+}
+
             const [version] = await trx('src.content_versions')
                 .insert({
                     page_id: story.page_id,
@@ -2929,6 +2969,16 @@ router.post('/stories/:id/save', canEdit, async (req, res, next) => {
                     published_at: action === 'publish' ? new Date() : null
                 })
                 .returning('version_id');
+
+            // Associate the selected photograph with this story version.
+if (photoId) {
+
+    await trx('src.content_photos').insert({
+        version_id: version.version_id,
+        photo_id: photoId
+    });
+
+}
 
             for (const consent of consents) {
                 await trx('src.content_consents').insert({
@@ -2948,6 +2998,38 @@ router.post('/stories/:id/save', canEdit, async (req, res, next) => {
         await audit(req, action, 'story', req.params.id, { title });
 
         res.redirect('/admin/stories#stories');
+    } catch (err) {
+        next(err);
+    }
+});
+
+// Allow administrators to privately review uploaded photos.
+router.get('/stories/photos/:id/preview', adminOnly, async (req, res, next) => {
+    try {
+        const photoId = req.params.id;
+
+        // Validate the photo UUID.
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(photoId)) {
+            return res.sendStatus(404);
+        }
+
+        const photo = await db('src.photos')
+            .where('photo_id', photoId)
+            .where('upload_status', 'uploaded')
+            .select('image_data')
+            .first();
+
+        // Handle missing images.
+        if (!photo || !photo.image_data) {
+            return res.sendStatus(404);
+        }
+
+        // Prevent caching of private beneficiary photos.
+        res.set('Cache-Control', 'private, no-store');
+        res.set('X-Content-Type-Options', 'nosniff');
+
+        res.type('jpeg').send(photo.image_data);
+
     } catch (err) {
         next(err);
     }
@@ -3064,6 +3146,30 @@ router.get('/stories', async (req, res, next) => {
                     .where('cc.version_id', story.latestVersion.version_id)
                     .select('c.*')
                 : [];
+
+            // Load eligible photographs associated with this story.
+story.availablePhotos = await eligiblePhotos(db)
+    .where('e.project_id', story.project_id)
+    .whereIn(
+        'ph.entry_id',
+        story.linkedConsents.map(c => c.entry_id)
+    )
+    .select(
+        'ph.photo_id',
+        'ph.captured_at'
+    )
+    .orderBy('ph.captured_at', 'desc');
+
+// Retrieve the photograph selected in the latest version.
+const selectedPhoto = story.latestVersion
+    ? await db('src.content_photos')
+        .where('version_id', story.latestVersion.version_id)
+        .first()
+    : null;
+
+story.selectedPhotoId = selectedPhoto
+    ? selectedPhoto.photo_id
+    : null;
         }
 
         res.render('admin/stories', {

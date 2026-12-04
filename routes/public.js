@@ -5,6 +5,7 @@ const { getPublicStories } = require('../utils/public-stories');
 const { sendEmail } = require('../utils/email');
 const { rateLimit } = require('express-rate-limit');
 const { getImpactStats } = require('../utils/impact-stats');
+const { eligiblePhotos } = require('../utils/public-photos');
 
 const router = express.Router();
 // Creates a router for our public website.
@@ -71,6 +72,19 @@ router.get('/stories', async (req, res, next) => {
     try {
         const stories = await getPublicStories();
 
+        // Load eligible photograph references for each published story.
+for (const story of stories) {
+
+    story.photos = await eligiblePhotos(db)
+        .join(
+            'src.content_photos as cp',
+            'ph.photo_id', 'cp.photo_id'
+        )
+        .where('cp.version_id', story.version_id)
+        .select('ph.photo_id');
+
+}
+
         res.set('Cache-Control', 'no-store');
 
         res.render('public/stories', {
@@ -80,6 +94,59 @@ router.get('/stories', async (req, res, next) => {
     } catch (err) {
         next(err);
     }
+});
+
+// Serve photographs only while their story and consent remain valid.
+router.get('/stories/photos/:versionId/:photoId', async (req, res, next) => {
+
+    try {
+
+        res.set('Cache-Control', 'no-store');
+
+        const { versionId, photoId } = req.params;
+
+        // Validate the requested identifiers.
+        if (
+            !/^\d{1,18}$/.test(versionId) ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(photoId)
+        ) {
+            return res.sendStatus(404);
+        }
+
+        // Confirm the story is still publicly available.
+        const stories = await getPublicStories();
+
+        const story = stories.find(item =>
+            String(item.version_id) === versionId
+        );
+
+        if (!story) {
+            return res.sendStatus(404);
+        }
+
+        // Recheck photograph consent on every request.
+        const photo = await eligiblePhotos(db)
+            .join(
+                'src.content_photos as cp',
+                'ph.photo_id', 'cp.photo_id'
+            )
+            .where('cp.version_id', versionId)
+            .where('ph.photo_id', photoId)
+            .select('ph.image_data')
+            .first();
+
+        if (!photo) {
+            return res.sendStatus(404);
+        }
+
+        res.set('X-Content-Type-Options', 'nosniff');
+        res.type('jpeg');
+        res.send(photo.image_data);
+
+    } catch (err) {
+        next(err);
+    }
+
 });
 
 router.get('/about',
@@ -234,16 +301,58 @@ router.get('/universities',
 
 router.get('/business-partners',
     renderManagedPage('business-partners', 'business-partners'));
-router.get('/university-projects', (req, res) => {
 
-    res.render('public/university-projects', {
-        projects: [],
-        loadError: true
-    });
+// Display open university projects from the database.
+router.get('/university-projects', async (req, res) => {
+
+    try {
+
+        const projects = await db('src.university_projects as up')
+            .leftJoin(
+                'src.projects as p',
+                'up.project_id', 'p.project_id'
+            )
+            .leftJoin(
+                'src.pillars as pl',
+                'p.pillar_id', 'pl.pillar_id'
+            )
+            .whereRaw('LOWER(up.status) = ?', ['open'])
+            .where(function () {
+                this.whereNull('up.deadline')
+                    .orWhere(
+                        'up.deadline',
+                        '>=',
+                        db.raw('CURRENT_DATE')
+                    );
+            })
+            .select(
+                'up.university_project_id as id',
+                'up.title',
+                'up.description',
+                'up.deadline',
+                'pl.name as category'
+            )
+            .orderBy('up.deadline', 'asc');
+
+        // Send available opportunities to the existing project board.
+        res.render('public/university-projects', {
+            projects,
+            loadError: false
+        });
+
+    } catch (error) {
+
+        // Display a friendly error without exposing database details.
+        console.error('University project board failed:', error.code);
+
+        res.status(503).render('public/university-projects', {
+            projects: [],
+            loadError: true
+        });
+
+    }
 
 });
-// Displays the project board.
-// The database connection will replace these temporary values.
 
 router.all('/contact', async (req, res, next) => {
     try {
@@ -429,6 +538,19 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
 
     const projectId = clean(data.projectId);
 
+    // Require university information for project applications.
+if (projectId) {
+
+    if (partner !== 'university') {
+        return invalid('Please select the university inquiry type.');
+    }
+
+    if (!clean(data.university)) {
+        return invalid('Please enter your university name.');
+    }
+
+}
+
     if (projectId && !/^-?\d{1,19}$/.test(projectId)) {
         return invalid('Invalid university project.');
     }
@@ -488,6 +610,12 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
                     .withSchema('src')
                     .table('university_projects')
                     .where('university_project_id', projectId)
+                    .whereRaw('LOWER(status) = ?', ['open'])
+                    .where(function () {
+                        this.whereNull('deadline')
+                            .orWhere('deadline', '>=', trx.raw('CURRENT_DATE'));
+                    })
+                    .forUpdate()
                     .first();
 
                 if (!project) {
@@ -580,6 +708,37 @@ router.post('/contact', inquiryLimiter, async (req, res) => {
                         support_type_id: support.support_type_id
                     })));
             }
+
+            // Create a university application alongside the CRM inquiry.
+if (projectId && partner === 'university') {
+
+    const teamName =
+        clean(data.organization) ||
+        `${firstName} ${lastName}`;
+
+    // Prevent duplicate applications from the same contact.
+    const existingApplication = await trx('src.applications')
+        .where({
+            university_project_id: projectId,
+            contact_id: contact.contact_id
+        })
+        .first();
+
+    if (!existingApplication) {
+
+        await trx('src.applications').insert({
+            university_project_id: projectId,
+            contact_id: contact.contact_id,
+            team_name: teamName.slice(0, 150),
+            university: clean(data.university),
+            proposal: message,
+            status: 'Submitted',
+            submitted_at: trx.fn.now()
+        });
+
+    }
+
+}
 
             return inquiry.inquiry_id;
         });

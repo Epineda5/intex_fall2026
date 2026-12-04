@@ -4,6 +4,7 @@ async function getPublicStories() {
     const result = await db.raw(`
         SELECT
             p.page_id,
+            v.version_id,
             p.title,
             p.slug,
             v.body,

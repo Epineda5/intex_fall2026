@@ -490,6 +490,24 @@
                             <%= photo.project_name %>
                         </p>
 
+                        <!-- Private photo preview for administrator review. -->
+<a href="/admin/stories/photos/<%= photo.photo_id %>/preview"
+   target="_blank"
+   rel="noopener noreferrer">
+
+    <img src="/admin/stories/photos/<%= photo.photo_id %>/preview"
+         alt="Uploaded field photo"
+         loading="lazy"
+         style="width: 100%;
+                max-width: 400px;
+                max-height: 300px;
+                object-fit: contain;
+                border-radius: 8px;
+                margin: 15px 0;"
+         onerror="this.style.display='none'">
+
+</a>
+
                         <p>
                             <strong>Captured:</strong>
                             <%= dateLabel(photo.captured_at) %>
@@ -648,7 +666,44 @@
                           rows="6"
                           required><%= story.latestVersion.body %></textarea>
             </div>
+<!-- Select a consent-approved photograph for this story. -->
+<div class="form-group">
 
+    <label for="photo-<%= story.page_id %>">
+        Story Photograph
+    </label>
+
+    <select id="photo-<%= story.page_id %>"
+            name="photo_id">
+
+        <option value="">No photograph</option>
+
+        <% story.availablePhotos.forEach(photo => { %>
+
+            <option value="<%= photo.photo_id %>"
+                <%= String(story.selectedPhotoId) ===
+                    String(photo.photo_id) ? 'selected' : '' %>>
+
+                Photograph — <%= new Date(photo.captured_at)
+                    .toLocaleDateString() %>
+                — <%= photo.photo_id %>
+
+            </option>
+
+        <% }); %>
+
+    </select>
+
+    <label>
+        <input type="checkbox"
+               name="photo_confirmed"
+               value="yes">
+
+        I have verified that everyone depicted has
+        appropriate consent for public publication.
+    </label>
+
+</div>
             <p>
                 <strong>Current Version:</strong>
                 <%= story.latestVersion.version_no %>

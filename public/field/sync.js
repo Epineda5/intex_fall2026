@@ -145,6 +145,36 @@ async function updateQueue(message) {
                 serverVersion,
                 instruction
             );
+            // Allow staff to explicitly keep the existing server record.
+            const keepServer = document.createElement('button');
+
+            keepServer.type = 'button';
+            keepServer.className = 'button';
+            keepServer.textContent = 'Keep server version';
+
+            keepServer.addEventListener('click', async () => {
+
+            if (syncing) return;
+
+            // Do not discard local data unless the server version is available.
+            if (!entry.conflict?.server_version) {
+                alert('Server version unavailable. Contact an administrator.');
+                return;
+            }
+
+            if (!confirm(
+                'Discard your unsynchronized version and keep the server record?'
+            )) {
+                return;
+            }
+
+            await queueRemove(entry.entry_id);
+
+            await updateQueue('Conflict resolved using the server version.');
+
+        });
+
+        details.appendChild(keepServer);
 
             article.appendChild(details);
 
